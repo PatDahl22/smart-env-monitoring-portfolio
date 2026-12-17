@@ -12,6 +12,7 @@ def make(sensor="a", ts="2026-01-01T10:00:00Z", value=5.0):
     return {"sensor_id": sensor, "timestamp": ts, "value": value}
 
 
+@override_settings(SHOW_SENSOR_DEMO=True)
 class ApiTests(TestCase):
     def post(self, data, **extra):
         return self.client.post(reverse("readings"), data, content_type="application/json", **extra)
@@ -216,9 +217,9 @@ class ApiTests(TestCase):
         self.assertEqual(self.client.get(reverse("health")).status_code, 200)
         self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
 
-    def test_dashboard_explains_project_status(self):
+    def test_public_dashboard_explains_official_data_limits(self):
         response = self.client.get(reverse("dashboard"))
-        self.assertContains(response, "inte aktuella mätningar på plats")
-        self.assertContains(response, "OK</strong> betyder att värdet inte överstiger projektets gräns")
-        self.assertContains(response, "Avvikelse</strong> betyder att gränsen har överskridits")
-        self.assertContains(response, "Informationen är inte ett badråd")
+        self.assertContains(response, "är inte en realtidsmätning")
+        self.assertContains(response, "ingen aktuell säkerhetsbedömning")
+        self.assertContains(response, "Kontrollera alltid isen på plats")
+        self.assertContains(response, "AI-assistenten är fortfarande en demo")

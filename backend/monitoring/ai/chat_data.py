@@ -35,8 +35,8 @@ def utc_text(value):
     return value.astimezone(dt_timezone.utc).isoformat() if value is not None else None
 
 
-def _source(reading):
-    assessment = getattr(reading, "assessment", None)
+def _source(reading, include_assessments):
+    assessment = getattr(reading, "assessment", None) if include_assessments else None
     alert = getattr(reading, "alert", None)
     return {
         "reading_id": reading.pk,
@@ -86,15 +86,15 @@ def _finding_facts(kind, sources, reading_ids):
     return [_fact(finding, reading_ids, count=len(ids), matching_ids=ids) for finding, ids in matches.items()]
 
 
-def get_chat_data(query: ChatQuery, now: datetime):
+def get_chat_data(query: ChatQuery, now: datetime, *, include_assessments=True):
     """Return facts, their exact source readings and the coverage of the query."""
     historical = query.start is not None and query.kind != "latest"
     limit = MAX_CHAT_READINGS if historical else 1
     end = query.end if query.end is not None else now
     rows = query_history(query.sensor_id, query.start, end, limit + int(historical), descending=True,
-                         metric=query.metric, include_assessments=True)
+                         metric=query.metric, include_assessments=include_assessments)
     truncated = len(rows) > limit
-    sources = [_source(reading) for reading in reversed(rows[:limit])]
+    sources = [_source(reading, include_assessments) for reading in reversed(rows[:limit])]
     reading_ids = [source["reading_id"] for source in sources]
     latest = rows[0] if rows else None
     stale = latest is not None and now - latest.timestamp > timedelta(

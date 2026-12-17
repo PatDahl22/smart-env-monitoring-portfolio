@@ -26,6 +26,10 @@ const elements = {
   cards: new Element(), chart: new Element(), "history-message": new Element(),
   "chart-explanation": new Element(), "interval-summary": new Element(),
   from: new Element(), to: new Element(), sensor: new Element(),
+  "overview-location-cards": new Element(), "history-dashboard-stats": new Element(),
+  "history-stat-min": new Element(), "history-stat-max": new Element(),
+  "history-stat-average": new Element(), "history-stat-anomalies": new Element(),
+  "history-selection-summary": new Element(),
 };
 const main = new Element();
 main.dataset.readingStaleSeconds = "300";
@@ -42,7 +46,7 @@ const source = fs.readFileSync(path.join(__dirname, "../static/monitoring/dashbo
 const initIndex = source.lastIndexOf("if (HAS_HISTORY_PANEL) {");
 assert.notEqual(initIndex, -1);
 const context = vm.createContext({ document, Chart: ChartMock, Date, Number, Set, URLSearchParams });
-vm.runInContext(source.slice(0, initIndex) + "\nglobalThis.dashboard = { renderCards, renderChart, renderSensorOptions, sensorDisplayName, sensorOptionLabel, validateRange };", context);
+vm.runInContext(source.slice(0, initIndex) + "\nglobalThis.dashboard = { renderCards, renderLocationCards, renderChart, renderSensorOptions, sensorDisplayName, sensorOptionLabel, validateRange };", context);
 
 const now = Date.now();
 const reading = { metric: "turbidity", unit: "NTU", value: 2, status: "OK", threshold: 30 };
@@ -53,6 +57,16 @@ context.dashboard.renderCards([
 const text = (element) => typeof element === "string" ? element : element.textContent + element.children.map(text).join("");
 assert.doesNotMatch(text(elements.cards.children[0]), /inaktuell/);
 assert.match(text(elements.cards.children[1]), /inaktuell/);
+
+context.dashboard.renderLocationCards([
+  { ...reading, sensor_id: "oak-street-beach-turbidity", timestamp: new Date(now - 1000).toISOString() },
+  { ...reading, metric: "temperature", unit: "°C", value: 21.5, threshold: 25,
+    sensor_id: "oak-street-beach-temperature", timestamp: new Date(now - 1000).toISOString() },
+]);
+assert.equal(elements["overview-location-cards"].children.length, 1);
+assert.match(text(elements["overview-location-cards"].children[0]), /Oak Street Beach/);
+assert.match(text(elements["overview-location-cards"].children[0]), /Turbiditet/);
+assert.match(text(elements["overview-location-cards"].children[0]), /21,5 °C/);
 
 assert.equal(context.dashboard.sensorDisplayName("63rd-street-beach-turbidity"), "63rd Street Beach");
 assert.equal(context.dashboard.sensorOptionLabel("oak-street-beach-temperature"), "Oak Street Beach – Temperatur");
@@ -111,6 +125,8 @@ assert.deepEqual(Array.from(anomalyChart.data.datasets[0].pointStyle), ["circle"
 const tooltipLabel = anomalyChart.options.plugins.tooltip.callbacks.label;
 assert.match(tooltipLabel({ datasetIndex: 0, dataset: anomalyChart.data.datasets[0], parsed: { y: 55 }, raw: anomalyChart.data.datasets[0].data[1] }), /Avvikelse/);
 assert.match(elements["chart-explanation"].textContent, /projektets konfigurerade gränsregel/);
+assert.equal(elements["history-stat-anomalies"].textContent, "1");
+assert.match(elements["history-stat-max"].textContent, /55,0 NTU/);
 
 context.dashboard.renderChart({ metric: "turbidity", unit: "NTU", threshold: 30, results: [] });
 assert.equal(elements.chart.hidden, true);

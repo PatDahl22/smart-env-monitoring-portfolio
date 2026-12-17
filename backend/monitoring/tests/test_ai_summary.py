@@ -5,6 +5,7 @@ from django.utils import timezone
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -15,7 +16,8 @@ from monitoring.ai.grounding import numeric_statements, response_schema
 from .ai_helpers import clean_state, make_readings, ollama_response, raw_response, steady
 
 SETTINGS = dict(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
-                ANOMALY_THRESHOLDS={"turbidity": 30, "temperature": 25}, AI_COOLDOWN_SECONDS="0")
+                ANOMALY_THRESHOLDS={"turbidity": 30, "temperature": 25}, AI_COOLDOWN_SECONDS="0",
+                SHOW_SENSOR_DEMO=True)
 
 
 class GroundingTests(SimpleTestCase):
@@ -165,7 +167,8 @@ class SummaryApiAndDashboardTests(TestCase):
         body = self.client.get(reverse("ai-summary"), headers={"accept-language": "en"}).json()
         self.assertIn("measuring point", body["text"])
 
-    def test_dashboard_has_the_panel_with_ai_labelling_for_everyone(self):
+    def test_authenticated_demo_dashboard_has_the_panel_with_ai_labelling(self):
+        self.client.force_login(get_user_model().objects.create_user("summary-reader"))
         response = self.client.get(reverse("dashboard"))
         self.assertContains(response, 'id="ai-status"')
         self.assertContains(response, "Läget just nu")
@@ -173,6 +176,7 @@ class SummaryApiAndDashboardTests(TestCase):
         self.assertContains(response, "monitoring/ai_status.js")
 
     def test_dashboard_panel_is_translated(self):
+        self.client.force_login(get_user_model().objects.create_user("translated-summary-reader"))
         response = self.client.get(reverse("dashboard"), headers={"accept-language": "en"})
         self.assertContains(response, "Current situation")
         self.assertContains(response, 'data-label-ai="AI-generated"')

@@ -7,6 +7,7 @@ from ..models import Reading, ReadingAssessment
 OFFICIAL_BATHING_URL = "https://www.chicagoparkdistrict.com/beach-faqs"
 
 STATUS_TEXT = {
+    "login_required": lambda: _("Logga in för att fråga om mätningar över tid eller misstänkta sensorfel."),
     "unsupported": lambda: _("Fråga om senaste mätvärde, historik, avvikelser eller misstänkta sensorfel."),
     "read_only": lambda: _("Chatten kan läsa och förklara mätdata. Ändringar och åtgärder stöds inte."),
     "bathing_information": lambda: _("Plattformen visar simulerade mätningar. Se Chicago Park District för officiell information om badvatten."),

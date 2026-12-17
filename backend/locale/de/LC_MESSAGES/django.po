@@ -1190,3 +1190,406 @@ msgstr "Abweichungen filtern"
 
 msgid "CSV-fil"
 msgstr "CSV-Datei"
+
+msgid "Logga in för att fråga om mätningar över tid eller misstänkta sensorfel."
+msgstr "Melden Sie sich an, um nach Messwerten im Zeitverlauf oder vermuteten Sensorfehlern zu fragen."
+
+msgid "Min chatthistorik"
+msgstr "Mein Chatverlauf"
+
+msgid "AI-ASSISTENT"
+msgstr "KI-ASSISTENT"
+
+msgid "Dina sparade frågor och svar visas bara för dig."
+msgstr "Ihre gespeicherten Fragen und Antworten sind nur für Sie sichtbar."
+
+msgid "Öppna AI-assistenten"
+msgstr "KI-Assistenten öffnen"
+
+msgid "Hämta svar som text"
+msgstr "Antwort als Text herunterladen"
+
+msgid "Ingen chatthistorik ännu"
+msgstr "Noch kein Chatverlauf"
+
+msgid "Dina frågor sparas här när du använder AI-assistenten som inloggad."
+msgstr "Ihre Fragen werden hier gespeichert, wenn Sie den KI-Assistenten angemeldet verwenden."
+
+msgid "Sidor i chatthistoriken"
+msgstr "Seiten im Chatverlauf"
+
+#, python-format
+msgid "Sida %(number)s av %(total)s"
+msgstr "Seite %(number)s von %(total)s"
+
+msgid "För många frågor just nu. Vänta en stund och försök igen."
+msgstr "Zu viele Fragen. Warten Sie kurz und versuchen Sie es erneut."
+
+msgid "Logga in för att fråga om historik, avvikelser och misstänkta sensorfel."
+msgstr "Melden Sie sich an, um nach Verlauf, Abweichungen und vermuteten Sensorfehlern zu fragen."
+
+msgid "Svaret kopierades."
+msgstr "Antwort kopiert."
+
+msgid "Kunde inte kopiera svaret. Hämta det som text i stället."
+msgstr "Die Antwort konnte nicht kopiert werden. Laden Sie sie stattdessen als Text herunter."
+
+msgid "Som gäst kan du fråga om det senaste mätvärdet. Logga in för historik, avvikelser och sensorfelsanalys."
+msgstr "Als Gast können Sie nach dem neuesten Messwert fragen. Melden Sie sich für Verlauf, Abweichungen und Sensorfehleranalyse an."
+
+msgid "Visa i chatthistorik"
+msgstr "Im Chatverlauf anzeigen"
+
+msgid "Kopiera svar"
+msgstr "Antwort kopieren"
+
+msgid "Hämta som text"
+msgstr "Als Text herunterladen"
+
+msgid "Logga in och spara svaret"
+msgstr "Anmelden und Antwort speichern"
+
+msgid "Aktivera mörkt läge"
+msgstr "Dunkelmodus aktivieren"
+
+msgid "Aktivera ljust läge"
+msgstr "Hellmodus aktivieren"
+
+msgid "Mätläget just nu"
+msgstr "Aktueller Messstatus"
+
+msgid "Senaste mätvärdet per plats. Projektstatusen är inte ett badråd."
+msgstr "Der neueste Messwert pro Messstelle. Der Projektstatus ist keine Badeempfehlung."
+
+msgid "Välj plats och mätvärde."
+msgstr "Messstelle und Messwert auswählen."
+
+msgid "Öppna hela historiken"
+msgstr "Gesamten Verlauf öffnen"
+
+msgid "Period"
+msgstr "Zeitraum"
+
+msgid "7 dagar"
+msgstr "7 Tage"
+
+msgid "Senaste 200"
+msgstr "Letzte 200"
+
+msgid "Lägst"
+msgstr "Niedrigster"
+
+msgid "Högst"
+msgstr "Höchster"
+
+msgid "Medel"
+msgstr "Durchschnitt"
+
+msgid "Senaste mätvärden i detalj"
+msgstr "Neueste Messwerte im Detail"
+
+#, python-format
+msgid "%(count)s mätpunkter"
+msgstr "%(count)s Messpunkte"
+
+msgid "Badplatser och skridskoisar"
+msgstr "Badestellen und Eisbahnen"
+
+msgid "Badplats"
+msgstr "Badestelle"
+
+msgid "Skridskois"
+msgstr "Eisbahn"
+
+msgid "Senaste prov"
+msgstr "Neueste Probe"
+
+msgid "Klassificering"
+msgstr "Klassifizierung"
+
+msgid "Bakterieprov"
+msgstr "Bakterienprobe"
+
+msgid "Adress"
+msgstr "Adresse"
+
+msgid "Källa"
+msgstr "Quelle"
+
+msgid "Läs om issäkerhet"
+msgstr "Informationen zur Eissicherheit"
+
+msgid "Inga platser matchar filtret."
+msgstr "Keine Orte entsprechen dem Filter."
+
+msgid "Platserna kunde inte hämtas just nu."
+msgstr "Die Orte konnten derzeit nicht geladen werden."
+
+msgid "En av datakällorna kunde inte uppdateras."
+msgstr "Eine der Datenquellen konnte nicht aktualisiert werden."
+
+msgid "Reservdata visas eftersom källan inte kunde nås."
+msgstr "Zwischengespeicherte Daten werden angezeigt, da die Quelle nicht erreichbar war."
+
+#, python-format
+msgid "Källdata hämtad %(time)s"
+msgstr "Quelldaten um %(time)s abgerufen"
+
+msgid "Karta över platser"
+msgstr "Karte der Orte"
+
+msgid "Sök plats"
+msgstr "Ort suchen"
+
+msgid "Sök plats…"
+msgstr "Ort suchen…"
+
+msgid "Filtrera efter platstyp"
+msgstr "Nach Ortstyp filtern"
+
+msgid "Alla platser"
+msgstr "Alle Orte"
+
+msgid "Badplatser"
+msgstr "Badestellen"
+
+msgid "Skridskoisar"
+msgstr "Eisbahnen"
+
+msgid "Karta över badplatser och skridskoisar i Stockholm"
+msgstr "Karte der Badestellen und Eisbahnen in Stockholm"
+
+msgid "Kartbakgrunden kan inte visas. Platserna finns fortfarande i listan."
+msgstr "Die Hintergrundkarte konnte nicht geladen werden. Die Orte stehen weiterhin in der Liste."
+
+msgid "Aktuellt provresultat"
+msgstr "Aktuelles Probenergebnis"
+
+msgid "Anmärkning"
+msgstr "Beanstandung"
+
+msgid "Avrådan"
+msgstr "Vom Baden wird abgeraten"
+
+msgid "Aktuell status saknas"
+msgstr "Aktueller Status nicht verfügbar"
+
+msgid "Badplatsdata: Stockholms stad och Havs- och vattenmyndigheten. Isplatser: Stockholms stad. Isens säkerhet bedöms alltid på plats."
+msgstr "Badestellendaten: Stadt Stockholm und schwedische Meeres- und Wasserbehörde. Eisorte: Stadt Stockholm. Die Eissicherheit muss immer vor Ort beurteilt werden."
+
+msgid "Platser"
+msgstr "Orte"
+
+msgid "Antal platser"
+msgstr "Anzahl Orte"
+
+msgid "Hämtar platser…"
+msgstr "Orte werden geladen…"
+
+msgid "Stockholms platser, simulerade sensormätningar och dina sparade meddelanden på ett ställe."
+msgstr "Stockholmer Orte, simulierte Sensormessungen und Ihre gespeicherten Nachrichten an einem Ort."
+
+msgid "SIMULERAD DEMODATA"
+msgstr "SIMULIERTE DEMODATEN"
+
+msgid "Sensormätningar i demon"
+msgstr "Sensormessungen in der Demo"
+
+msgid "Chicago-datan är simulerad och hålls separat från Stockholms officiella platsdata. Projektstatusen är inte ett badråd."
+msgstr "Die Chicago-Daten sind simuliert und von den offiziellen Stockholmer Ortsdaten getrennt. Der Projektstatus ist keine Badeempfehlung."
+
+msgid "Utforska Stockholms badplatser, officiella badvattenprov och platser för skridskoåkning."
+msgstr "Entdecken Sie Stockholms Badestellen, offizielle Badegewässerproben und Orte zum Eislaufen."
+
+msgid "Stockholm, Sverige"
+msgstr "Stockholm, Schweden"
+
+msgid "Om platsinformationen"
+msgstr "Über die Ortsinformationen"
+
+msgid "Badplatser och provresultat hämtas från Stockholms stad och Havs- och vattenmyndigheten. Provdatumet visar när vattenprovet togs och är inte en realtidsmätning."
+msgstr "Badestellen und Probenergebnisse stammen von der Stadt Stockholm und der schwedischen Meeres- und Wasserbehörde. Das Probendatum zeigt den Zeitpunkt der Probenahme und ist keine Echtzeitmessung."
+
+msgid "För skridskoisar finns ingen aktuell säkerhetsbedömning i källan. Kontrollera alltid isen på plats och följ Stockholms stads råd om issäkerhet."
+msgstr "Die Quelle enthält keine aktuelle Sicherheitsbewertung für Eisbahnen. Prüfen Sie das Eis immer vor Ort und befolgen Sie die Hinweise der Stadt Stockholm zur Eissicherheit."
+
+msgid "AI-assistenten är fortfarande en demo"
+msgstr "Der KI-Assistent ist weiterhin eine Demo"
+
+msgid "frågor om sensormätningar besvaras utifrån simulerad Chicago-data tills assistenten har kopplats till Stockholms källor."
+msgstr "Fragen zu Sensormessungen basieren auf simulierten Chicago-Daten, bis der Assistent mit Stockholmer Quellen verbunden ist."
+
+msgid "Stockholms källdata · Simulerad sensordemo · Inte ett badråd."
+msgstr "Stockholmer Quelldaten · Simulierte Sensordemo · Keine Badeempfehlung."
+
+msgid "Källdata från Stockholms stad och HaV · Kontrollera alltid aktuell information."
+msgstr "Quelldaten der Stadt Stockholm und der schwedischen Wasserbehörde · Prüfen Sie stets aktuelle Informationen."
+
+msgid "Välj historikdatakälla"
+msgstr "Datenquelle für den Verlauf auswählen"
+
+msgid "Badvattenprover – Stockholm"
+msgstr "Badegewässerproben – Stockholm"
+
+msgid "Simulerad sensordata"
+msgstr "Simulierte Sensordaten"
+
+msgid "Hämtar officiella badvattenprover…"
+msgstr "Offizielle Badegewässerproben werden geladen…"
+
+msgid "Badvattenproverna kunde inte hämtas just nu."
+msgstr "Die Badegewässerproben konnten derzeit nicht geladen werden."
+
+msgid "Inga badvattenprover matchar urvalet."
+msgstr "Keine Badegewässerproben entsprechen der Auswahl."
+
+#, python-format
+msgid "%(count)s prover"
+msgstr "%(count)s Proben"
+
+msgid "Intestinala enterokocker"
+msgstr "Intestinale Enterokokken"
+
+msgid "Provtagningsdatum"
+msgstr "Probedatum"
+
+msgid "Bedömning"
+msgstr "Bewertung"
+
+msgid "Uppgift saknas"
+msgstr "Angabe fehlt"
+
+msgid "OFFICIELL KÄLLDATA"
+msgstr "OFFIZIELLE QUELLDATEN"
+
+msgid "Badvattenprover i Stockholm"
+msgstr "Badegewässerproben in Stockholm"
+
+msgid "Välj en badplats och följ publicerade provresultat över tid."
+msgstr "Wählen Sie eine Badestelle und verfolgen Sie veröffentlichte Probenergebnisse im Zeitverlauf."
+
+msgid "Visa alla prov"
+msgstr "Alle Proben anzeigen"
+
+msgid "Provhistorik"
+msgstr "Probenverlauf"
+
+msgid "Historiska badvattenprover över tid"
+msgstr "Historische Badegewässerproben im Zeitverlauf"
+
+msgid "Antal prov"
+msgstr "Anzahl Proben"
+
+msgid "Senaste värde"
+msgstr "Neuester Wert"
+
+msgid "Provresultaten visar tidpunkten då vattenprovet togs och är inte realtidsmätningar. Bakterievärden redovisas som antal per 100 ml."
+msgstr "Die Ergebnisse zeigen den Zeitpunkt der Wasserprobe und sind keine Echtzeitmessungen. Bakterienwerte werden als Anzahl pro 100 ml angegeben."
+
+msgid "Provresultat i tabell"
+msgstr "Probenergebnisse als Tabelle"
+
+msgid "Stockholms stad och Havs- och vattenmyndigheten"
+msgstr "Stadt Stockholm und schwedische Meeres- und Wasserbehörde"
+
+msgid "Sensorhistorik från Chicago-demon"
+msgstr "Sensorverlauf aus der Chicago-Demo"
+
+msgid "Den här delen visar simulatorns sensordata och är helt separerad från Stockholms officiella badvattenprover."
+msgstr "Dieser Bereich zeigt die Sensordaten des Simulators und ist vollständig von Stockholms offiziellen Badegewässerproben getrennt."
+
+msgid "Filtrera simulerade mätningar"
+msgstr "Simulierte Messwerte filtern"
+
+msgid "Aktuell lufttemperatur"
+msgstr "Aktuelle Lufttemperatur"
+
+msgid "Väderdata"
+msgstr "Wetterdaten"
+
+msgid "Väderkälla"
+msgstr "Wetterquelle"
+
+msgid "Badplatsdata: Stockholms stad och Havs- och vattenmyndigheten. Isplatser: Stockholms stad. Lufttemperaturen är modellbaserad väderdata och visar inte om isen är säker eller bärig."
+msgstr "Badestellendaten: Stadt Stockholm und schwedische Meeres- und Wasserbehörde. Eisorte: Stadt Stockholm. Die Lufttemperatur basiert auf Wettermodellen und zeigt nicht, ob das Eis sicher oder tragfähig ist."
+
+msgid "Stockholms kommun"
+msgstr "Gemeinde Stockholm"
+
+msgid "Välj en bad- eller skridskoplats för att se vilken historik som finns."
+msgstr "Wählen Sie eine Bade- oder Eislaufstelle, um die verfügbare Historie zu sehen."
+
+msgid "Platser i Stockholm"
+msgstr "Orte in Stockholm"
+
+msgid "Historikdata kunde inte hämtas just nu."
+msgstr "Historische Daten sind derzeit nicht verfügbar."
+
+msgid "Område saknas"
+msgstr "Stadtbezirk unbekannt"
+
+msgid "Mina favoriter"
+msgstr "Meine Favoriten"
+
+msgid "Övriga platser"
+msgstr "Weitere Orte"
+
+msgid "Jämförelse av badplatser"
+msgstr "Vergleich der Badestellen"
+
+msgid "Ingen jämförelse"
+msgstr "Kein Vergleich"
+
+msgid "Ingen annan badplats finns i platslistan."
+msgstr "Die Ortsliste enthält keine weitere Badestelle."
+
+msgid "%(count)s mätvärden"
+msgstr "%(count)s Messwerte"
+
+msgid "Inga prover under perioden."
+msgstr "Keine Proben in diesem Zeitraum."
+
+msgid "Jämför med en badplats"
+msgstr "Mit einer Badestelle vergleichen"
+
+msgid "Favorit för %(place)s"
+msgstr "%(place)s als Favorit"
+
+msgid "Du har inga favoriter i platslistan. Avmarkera filtret och spara en plats med stjärnan."
+msgstr "Sie haben keine Favoriten in der Ortsliste. Deaktivieren Sie den Filter und speichern Sie einen Ort mit dem Stern."
+
+msgid "Favoriterna kunde inte hämtas. Ladda om sidan för att försöka igen."
+msgstr "Die Favoriten konnten nicht geladen werden. Laden Sie die Seite erneut."
+
+msgid "Favoriten kunde inte uppdateras. Försök igen."
+msgstr "Der Favorit konnte nicht aktualisiert werden. Versuchen Sie es erneut."
+
+msgid "Historik saknas"
+msgstr "Kein Verlauf verfügbar"
+
+msgid "Prover finns, men inget värde för %(metric)s i den valda perioden."
+msgstr "Für den gewählten Zeitraum liegen Proben vor, aber keine Werte für %(metric)s."
+
+msgid "Väderhistorik"
+msgstr "Wetterverlauf"
+
+msgid "Det finns ännu ingen sparad väderhistorik för den här skridskoplatsen."
+msgstr "Für diese Eislaufstelle liegt noch kein Wetterverlauf vor."
+
+msgid "Slutdatum måste vara samma som eller senare än startdatum."
+msgstr "Das Enddatum muss am oder nach dem Startdatum liegen."
+
+msgid "Stadsdelsområde"
+msgstr "Stadtbezirk"
+
+msgid "Alla områden"
+msgstr "Alle Stadtbezirke"
+
+msgid "Platstyp"
+msgstr "Ortstyp"
+
+msgid "Plats"
+msgstr "Ort"
+
+msgid "Lufttemperaturen visar inte om isen är säker eller bärig."
+msgstr "Die Lufttemperatur gibt keine Auskunft darüber, ob das Eis sicher oder tragfähig ist."

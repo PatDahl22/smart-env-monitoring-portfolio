@@ -5,6 +5,7 @@ from django.urls import reverse
 from monitoring.models import Reading
 
 
+@override_settings(SHOW_SENSOR_DEMO=True)
 class DashboardAccessTests(TestCase):
     @classmethod
     def setUpTestData(cls):

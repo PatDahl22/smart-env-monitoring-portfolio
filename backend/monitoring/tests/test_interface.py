@@ -7,6 +7,7 @@ from django.utils.translation import activate, get_language
 from monitoring.models import Alert, Notification, Reading
 
 
+@override_settings(SHOW_SENSOR_DEMO=True)
 class InterfaceTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -32,41 +33,77 @@ class InterfaceTests(TestCase):
         self.assertContains(response, "own-sensor")
         self.assertNotContains(response, "private-sensor")
         self.assertContains(response, 'id="summary-total"')
-        self.assertNotContains(response, 'id="history-panel"')
+        self.assertContains(response, 'id="overview-location-cards"')
+        self.assertContains(response, 'id="history-panel"')
+        self.assertContains(response, 'id="history-dashboard-stats"')
+        self.assertContains(response, 'id="place-map"')
+        self.assertContains(response, "leaflet.js")
+        self.assertContains(response, "place-map.js")
+        self.assertContains(response, "SIMULERAD DEMODATA")
         self.assertIn("no-store", response["Cache-Control"])
+
+    def test_history_defaults_to_official_stockholm_samples_and_separates_demo(self):
+        self.client.force_login(self.reader)
+        response = self.client.get(reverse("history"))
+        self.assertContains(response, 'id="official-history-panel"')
+        self.assertContains(response, 'id="official-history-tab"')
+        self.assertContains(response, 'aria-selected="true"')
+        self.assertContains(response, reverse("stockholm-bathing-history"))
+        self.assertContains(response, "bathing-history.js")
+        self.assertContains(response, 'id="demo-history-panel"')
+        self.assertContains(response, "SIMULERAD DEMODATA")
+        self.assertContains(response, 'id="download-pdf"')
+        self.assertContains(response, 'id="official-history-csv"')
 
     def test_public_html_has_no_user_messages(self):
         response = self.client.get(reverse("dashboard"))
         self.assertNotContains(response, "own-sensor")
         self.assertNotContains(response, "private-sensor")
 
-    def test_public_station_map_uses_shared_readings_without_sample_values(self):
+    def test_header_has_persistent_theme_control_and_matching_auth_actions(self):
+        guest = self.client.get(reverse("dashboard"))
+        self.assertContains(guest, "theme.js")
+        self.assertContains(guest, "data-theme-toggle")
+        self.assertContains(guest, 'class="btn btn-primary" href="/accounts/login/"')
+
+        self.client.force_login(self.reader)
+        authenticated = self.client.get(reverse("dashboard"))
+        self.assertContains(authenticated, "data-theme-toggle")
+        self.assertContains(authenticated, 'class="header-auth-form" method="post" action="/accounts/logout/"')
+        self.assertContains(authenticated, '<button class="btn btn-primary" type="submit">')
+
+    def test_public_place_map_uses_official_stockholm_endpoint(self):
         self.addCleanup(activate, get_language())
         response = self.client.get(reverse("dashboard"), HTTP_ACCEPT_LANGUAGE="en")
-        for value in ("Map of monitoring sites", 'id="station-status"', 'id="station-results"',
-                      "leaflet.js", "station-data.js", "station-map.js"):
+        for value in ('id="place-category"', 'id="place-results"', "Stockholm",
+                      "leaflet.js", "place-data.js", "place-map.js", reverse("stockholm-places")):
             self.assertContains(response, value)
-        self.assertNotContains(response, "357.35")
+        self.assertNotContains(response, "station-map.js")
 
-    def test_dedicated_assistant_keeps_dashboard_route_and_login_boundary(self):
+    def test_dedicated_assistant_keeps_dashboard_route_and_guest_boundary(self):
         self.addCleanup(activate, get_language())
         url = reverse("dashboard") + "?section=assistant"
-        self.assertNotContains(self.client.get(url), 'id="measurement-chat"')
+        guest = self.client.get(url)
+        self.assertContains(guest, 'id="measurement-chat"')
+        self.assertContains(guest, f'action="{reverse("ai-chat-guest")}" method="post"')
         self.client.force_login(self.reader)
         response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(response, "<h1>AI assistant</h1>")
         self.assertContains(response, '<dialog id="measurement-chat"')
         self.assertContains(response, "data-open-on-load")
         self.assertContains(response, f'action="{reverse("ai-chat")}" method="post"')
-        self.assertNotContains(response, "station-map.js")
+        self.assertNotContains(response, "place-map.js")
 
-    def test_dashboard_chat_is_available_only_to_signed_in_users(self):
+    def test_dashboard_shows_chat_and_limits_guest_options(self):
         self.addCleanup(activate, get_language())
         url = reverse("dashboard")
         guest = self.client.get(url)
-        self.assertNotContains(guest, 'id="measurement-chat"')
-        self.assertNotContains(guest, 'id="measurement-chat-launcher"')
-        self.assertNotContains(guest, "measurement_chat.js")
+        self.assertContains(guest, 'id="measurement-chat"')
+        self.assertContains(guest, 'id="measurement-chat-launcher"')
+        self.assertContains(guest, f'action="{reverse("ai-chat-guest")}" method="post"')
+        self.assertContains(guest, "measurement_chat.js")
+        self.assertContains(guest, "data-example=", count=1)
+        self.assertNotContains(guest, 'data-result="copy"')
 
         self.client.force_login(self.reader)
         for language, heading in (
@@ -141,3 +178,46 @@ class InterfaceTests(TestCase):
         self.client.force_login(self.reader)
         response = self.client.get(reverse("admin:index"))
         self.assertRedirects(response, reverse("admin:login") + "?next=" + reverse("admin:index"), fetch_redirect_response=False)
+
+
+@override_settings(SHOW_SENSOR_DEMO=False)
+class SensorDemoHiddenTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.reader = get_user_model().objects.create_user("official-reader")
+
+    def test_dashboard_hides_sensor_demo_for_guests_and_authenticated_users(self):
+        for authenticated in (False, True):
+            with self.subTest(authenticated=authenticated):
+                if authenticated:
+                    self.client.force_login(self.reader)
+                else:
+                    self.client.logout()
+                response = self.client.get(reverse("dashboard"))
+                self.assertContains(response, 'id="place-results"')
+                self.assertContains(response, "place-map.js")
+                self.assertNotContains(response, "Chicago")
+                self.assertNotContains(response, "SIMULERAD DEMODATA")
+                self.assertNotContains(response, 'id="measurement-chat"')
+                self.assertNotContains(response, "measurement_chat.js")
+                self.assertNotContains(response, "dashboard.js")
+
+    def test_history_is_official_only_when_sensor_demo_is_hidden(self):
+        self.client.force_login(self.reader)
+        response = self.client.get(reverse("history"))
+        self.assertContains(response, 'id="official-history-panel"')
+        self.assertContains(response, 'id="official-history-csv"')
+        self.assertContains(response, "bathing-history.js")
+        self.assertContains(response, 'id="official-history-compare"')
+        self.assertContains(response, f'data-favorites-url="{reverse("favorite-places")}"')
+        self.assertNotContains(response, 'id="demo-history-panel"')
+        self.assertNotContains(response, 'id="demo-history-tab"')
+        self.assertNotContains(response, "dashboard.js")
+        self.assertNotContains(response, "Chicago")
+
+    def test_assistant_query_falls_back_to_official_overview(self):
+        self.client.force_login(self.reader)
+        response = self.client.get(reverse("dashboard") + "?section=assistant")
+        self.assertContains(response, "Min översikt")
+        self.assertContains(response, 'id="place-map"')
+        self.assertNotContains(response, 'id="measurement-chat"')

@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
   <title>{% block title %}{% translate "Badvattenkvalitet" %}{% endblock %} – {% translate "Miljöövervakning" %}</title>
+  <script src="{% static 'monitoring/theme.js' %}"></script>
   <link href="{% static 'monitoring/vendor/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'monitoring/design-tokens.css' %}" rel="stylesheet">
   <link href="{% static 'monitoring/interface.css' %}" rel="stylesheet">
@@ -22,12 +23,23 @@
   <div class="header-navigation">
     {% if not user.is_authenticated %}
       <nav class="public-navigation desktop-navigation" aria-label="{% translate 'Huvudmeny' %}">
-        <a href="{% url 'dashboard' %}#readings">{% translate "Mätplatser" %}</a>
-        <a href="{% url 'dashboard' %}#about-readings">{% translate "Om mätvärdena" %}</a>
+        <a href="{% url 'dashboard' %}#places">{% translate "Mätplatser" %}</a>
+        <a href="{% url 'dashboard' %}#{% if user.is_authenticated %}about-readings{% else %}about-place-data{% endif %}">{% translate "Om mätvärdena" %}</a>
+        {% if show_sensor_demo %}
+        <a href="{% url 'dashboard' %}#measurement-chat" data-chat-shortcut>{% translate "AI-assistent" %}</a>
+        {% endif %}
       </nav>
     {% elif user.is_staff %}
       <a class="header-text-link desktop-navigation" href="{% url 'admin:index' %}">{% translate "Administration" %}</a>
     {% endif %}
+    <button class="theme-toggle" type="button"
+      data-theme-toggle
+      data-dark-label="{% translate 'Aktivera mörkt läge' %}"
+      data-light-label="{% translate 'Aktivera ljust läge' %}"
+      aria-label="{% translate 'Aktivera mörkt läge' %}">
+      <span class="theme-icon theme-icon-light" aria-hidden="true">🔅</span>
+      <span class="theme-icon theme-icon-dark" aria-hidden="true">🌙</span>
+    </button>
     {% if request.resolver_match.url_name != 'password_reset_done' %}
       <form action="{% url 'set_language' %}" method="post" class="language-switcher">
         {% csrf_token %}<input name="next" type="hidden" value="{{ request.get_full_path }}">
@@ -46,9 +58,9 @@
             <p class="menu-caption">{% blocktranslate with username=user.get_username %}Inloggad som {{ username }}{% endblocktranslate %} <span class="account-role">{% include "accounts/_role.html" %}</span></p>
             <a href="{% url 'password_change' %}">{% translate "Byt lösenord" %}</a>
             {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% translate "Administration" %}</a>{% endif %}
-            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Logga ut" %}</button></form>
           </div>
         </details>
+        <form class="header-auth-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% include "monitoring/icon.html" with icon="logout" only %} {% translate "Logga ut" %}</button></form>
         <button class="nav-toggle" type="button" aria-controls="app-navigation" aria-expanded="false" hidden>{% include "monitoring/icon.html" with icon="overview" only %}<span class="visually-hidden">{% translate "Meny" %}</span></button>
       </div>
     {% else %}
@@ -63,9 +75,11 @@
     <nav aria-label="{% translate 'Arbetsyta' %}">
       <a href="{% url 'dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' and request.GET.section != 'assistant' %} aria-current="page"{% endif %}>{% include "monitoring/icon.html" with icon="overview" only %} {% translate "Översikt" %}</a>
       <a href="{% url 'history' %}"{% if request.resolver_match.url_name == 'history' %} aria-current="page"{% endif %}>{% include "monitoring/icon.html" with icon="history" only %} {% translate "Historik" %}</a>
+      {% if show_sensor_demo %}
       <a href="{% url 'message-list' %}"{% if request.resolver_match.url_name == 'message-list' %} aria-current="page"{% endif %}>{% include "monitoring/icon.html" with icon="bell" only %} {% translate "Meddelanden" %}</a>
       <a href="{% url 'report-list' %}"{% if request.resolver_match.url_name == 'report-list' or request.resolver_match.url_name == 'error-report' %} aria-current="page"{% endif %}>{% include "monitoring/icon.html" with icon="file" only %} {% translate "Rapporter" %}</a>
       <a href="{% url 'dashboard' %}?section=assistant"{% if request.resolver_match.url_name == 'dashboard' and request.GET.section == 'assistant' %} aria-current="page"{% endif %}>{% include "monitoring/icon.html" with icon="chat" only %} {% translate "AI-assistent" %}</a>
+      {% endif %}
     </nav>
     <nav class="sidebar-tools" aria-label="{% translate 'Mitt konto' %}">
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% include "monitoring/icon.html" with icon="settings" only %} {% translate "Administration" %}</a>{% endif %}
@@ -80,7 +94,7 @@
     </main>
   </div>
 </div>
-<footer class="site-footer"><strong>Smart Environmental Monitoring</strong><span>{% translate "Simulerade datasetvärden · Inte ett badråd." %}</span></footer>
+<footer class="site-footer"><strong>Smart Environmental Monitoring</strong><span>{% if show_sensor_demo and user.is_authenticated %}{% translate "Stockholms källdata · Simulerad sensordemo · Inte ett badråd." %}{% else %}{% translate "Källdata från Stockholms stad och HaV · Kontrollera alltid aktuell information." %}{% endif %}</span></footer>
 <script src="{% static 'monitoring/interface.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>

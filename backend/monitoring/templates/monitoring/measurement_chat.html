@@ -13,7 +13,11 @@
   data-unavailable="{% translate 'Det finns inte tillräckligt med mätdata för frågan.' %}"
   data-stale="{% translate 'Svaret innehåller inaktuella mätningar.' %}"
   data-error="{% translate 'Kunde inte hämta ett svar. Försök igen.' %}"
-  data-access-error="{% translate 'Ladda om sidan och kontrollera att du är inloggad.' %}"
+  data-access-error="{% translate 'Ladda om sidan och försök igen.' %}"
+  data-rate-error="{% translate 'För många frågor just nu. Vänta en stund och försök igen.' %}"
+  data-login-required="{% translate 'Logga in för att fråga om historik, avvikelser och misstänkta sensorfel.' %}"
+  data-copied="{% translate 'Svaret kopierades.' %}"
+  data-copy-error="{% translate 'Kunde inte kopiera svaret. Hämta det som text i stället.' %}"
   data-empty="{% translate 'Skriv en fråga först.' %}"
   data-ai="{% translate 'AI-genererad' %}"
   data-automatic="{% translate 'Automatiskt svar' %}"
@@ -28,18 +32,25 @@
     <p id="measurement-chat-note" class="measurement-chat-intro">
       {% translate "Chatten läser och förklarar simulerade mätdata utan att ändra dem. Svaren är inte badråd." %}
     </p>
+    {% if user.is_authenticated %}
+      <p><a href="{% url 'chat-history' %}">{% translate "Min chatthistorik" %}</a></p>
+    {% else %}
+      <p class="small text-muted">{% translate "Som gäst kan du fråga om det senaste mätvärdet. Logga in för historik, avvikelser och sensorfelsanalys." %}</p>
+    {% endif %}
     <fieldset class="measurement-chat-prompts">
       <legend class="form-label">{% translate "Exempelfrågor" %}</legend>
       <div class="measurement-chat-examples">
         <button type="button" class="btn btn-outline-secondary" data-example="{% translate 'Vad är senaste temperaturen vid Ohio Street Beach?' %}">{% translate "Senaste mätvärde" %}</button>
+        {% if user.is_authenticated %}
         <button type="button" class="btn btn-outline-secondary" data-example="{% translate 'Hur har turbiditeten vid Ohio Street Beach förändrats de senaste sju dagarna?' %}">{% translate "Historik" %}</button>
         <button type="button" class="btn btn-outline-secondary" data-example="{% translate 'Vilka mätningar av turbiditet vid Ohio Street Beach låg över gränsvärdet det senaste dygnet?' %}">{% translate "Avvikelser" %}</button>
         <button type="button" class="btn btn-outline-secondary" data-example="{% translate 'Varför flaggades den senaste turbiditetsmätningen vid Ohio Street Beach?' %}">{% translate "Misstänkta sensorfel" %}</button>
+        {% endif %}
       </div>
     </fieldset>
     <div class="measurement-chat-log" role="log" aria-labelledby="measurement-chat-title"></div>
   </div>
-  <form class="measurement-chat-composer" action="{% url 'ai-chat' %}" method="post">
+  <form class="measurement-chat-composer" action="{% if user.is_authenticated %}{% url 'ai-chat' %}{% else %}{% url 'ai-chat-guest' %}{% endif %}" method="post">
     {% csrf_token %}
     <p class="measurement-chat-status" role="status" aria-atomic="true"></p>
     <label class="form-label" for="measurement-chat-question">{% translate "Din fråga" %}</label>
@@ -69,7 +80,19 @@
           <summary>{% translate "Källmätningar (UTC)" %} · <span data-result="count"></span></summary>
           <ul class="mb-0" data-result="sources"></ul>
         </details>
+        {% if user.is_authenticated %}
+          <div class="measurement-chat-actions">
+            <a class="btn btn-outline-secondary" data-result="history-link" hidden>{% translate "Visa i chatthistorik" %}</a>
+            <button type="button" class="btn btn-outline-secondary" data-result="copy" hidden>{% translate "Kopiera svar" %}</button>
+            <a class="btn btn-outline-secondary" data-result="download-link" hidden>{% translate "Hämta som text" %}</a>
+          </div>
+        {% else %}
+          <div class="measurement-chat-actions">
+            <a class="btn btn-outline-secondary" data-result="login" hidden>{% translate "Logga in och spara svaret" %}</a>
+          </div>
+        {% endif %}
       </article>
     </div>
   </template>
+  {% if resumed_chat %}{{ resumed_chat|json_script:"resumed-chat-answer" }}{% endif %}
 </dialog>

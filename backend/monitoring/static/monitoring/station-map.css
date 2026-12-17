@@ -31,7 +31,7 @@
   border: 1px solid var(--control-border);
   border-radius: 5px;
   padding: 8px 10px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   font-size: 13px;
 }
@@ -45,7 +45,7 @@
   min-width: min(230px, 75vw);
   border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  background: white;
+  background: var(--surface);
   z-index: 3;
   list-style: none;
   padding: 4px;
@@ -57,7 +57,7 @@
   text-align: start;
   border: 0;
   color: var(--ink);
-  background: white;
+  background: var(--surface);
   padding: 6px 8px;
 }
 .station-suggestions button:hover { color: var(--brand); background: var(--highlight); }
@@ -74,7 +74,7 @@
   display: grid;
   border: 1px solid var(--control-border);
   border-radius: 5px;
-  background: white;
+  background: var(--surface);
 }
 .station-map-controls button {
   width: 38px;
@@ -96,6 +96,10 @@
 [data-state="anomaly"] { --station-color: var(--danger); }
 [data-state="stale"] { --station-color: var(--warning); }
 [data-state="missing"] { --station-color: var(--neutral); }
+[data-state="available"] { --station-color: var(--success); }
+[data-state="attention"] { --station-color: var(--warning); }
+[data-state="advisory"] { --station-color: var(--danger); }
+[data-state="unknown"] { --station-color: var(--neutral); }
 .station-marker {
   display: grid;
   place-items: center;
@@ -120,7 +124,7 @@
   text-align: start;
   padding: 15px 8px 16px 12px;
   color: var(--ink);
-  background: white;
+  background: var(--surface);
   border: 0;
   border-top: 1px solid var(--line);
   border-left: 3px solid transparent;
@@ -146,14 +150,135 @@
 .station-card-status { font-weight: 700; font-size: 12px; color: var(--station-color); }
 .station-card-time { font-size: 12px; color: var(--muted); }
 .station-popup > strong { display: block; }
-.station-map .leaflet-popup-content-wrapper { border-radius: var(--radius); box-shadow: 0 3px 12px #17212b29; }
-.station-map .leaflet-popup-tip { box-shadow: none; }
+.station-map .leaflet-popup-content-wrapper {
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 3px 12px #17212b29;
+}
+.station-map .leaflet-popup-tip { background: var(--surface); box-shadow: none; }
+.station-map .leaflet-popup-close-button { color: var(--muted); }
 .public-summary { margin-top: 32px; }
 .public-summary-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 24px; padding-block: 20px; border-block: 1px solid var(--line); }
 .public-summary-grid > div + div { border-left: 1px solid var(--line); padding-left: 24px; }
 .public-workspace h3 { font-size: 16px; }
 .public-all-readings { margin-top: 24px; }
 .public-all-readings summary { margin-bottom: 14px; }
+
+.place-source-note { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.place-source-status { min-height: 18px; margin: -5px 0 7px; color: var(--muted); font-size: 12px; }
+.place-card {
+  padding: 0;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--station-color, var(--neutral));
+  border-radius: 12px;
+}
+.place-card:last-child { border-bottom: 1px solid var(--line); }
+.place-card-with-favorite { position: relative; }
+.place-card-with-favorite .station-card-name { padding-inline-end: 44px; overflow-wrap: anywhere; }
+.place-favorite-button {
+  position: absolute;
+  inset: 5px 7px auto auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+}
+.place-favorite-button[aria-pressed="true"] { color: var(--warning); }
+.place-favorite-button:hover { background: var(--highlight); }
+.place-favorite-button:focus-visible { outline-offset: -3px; }
+.place-favorite-button:disabled, .place-favorite-button[aria-disabled="true"] { opacity: .6; }
+.place-favorites-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.place-favorites-filter input { accent-color: var(--brand); }
+.place-card-select {
+  display: grid;
+  width: 100%;
+  gap: 9px;
+  padding: 16px 14px 10px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+.place-card-select:hover { background: color-mix(in srgb, var(--station-color, var(--brand)) 5%, transparent); }
+.place-card-select[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brand); }
+.place-card .station-card-name { align-items: flex-start; font-size: 15px; line-height: 1.3; }
+.place-card .station-card-status {
+  display: inline-flex;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--station-color, var(--neutral)) 13%, var(--surface));
+  line-height: 1.25;
+}
+.place-card-primary { display: grid; gap: 2px; margin-top: 2px; }
+.place-card-primary-value { display: flex; align-items: baseline; gap: 7px; color: var(--ink); }
+.place-card-primary-value strong {
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+  line-height: 1;
+}
+.place-card-primary-value small { color: var(--muted); font-size: 12px; font-weight: 700; }
+.place-card-primary-label { color: var(--muted); font-size: 12px; }
+.place-kind { margin-left: auto; color: var(--muted); font-size: 11px; font-weight: 500; }
+.place-card-details { display: grid; gap: 6px; margin-top: 4px; }
+.place-card-detail { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+.place-card-detail strong { color: var(--ink); text-align: right; }
+.place-card-links { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 14px 14px 16px; }
+.place-card-link { font-size: 12px; }
+.place-marker[data-category="ice"] { border-radius: 7px; }
+.place-popup { display: grid; gap: 6px; min-width: 190px; }
+.place-popup .place-card-details { margin-top: 2px; }
+
+.has-sidebar .station-map-layout { margin-bottom: 24px; background: var(--surface); }
+
+/* Keep the map available while the user explores a long place list. The
+   sticky element remains constrained by the surrounding grid section, so it
+   releases before the following content and footer. */
+@media (min-width: 901px) {
+  .app-body:not(.has-sidebar) .place-map-layout > .station-map-area {
+    position: sticky;
+    top: var(--space-4);
+    z-index: 2;
+    align-self: start;
+    background: var(--surface);
+  }
+}
+
+@media (min-width: 1201px) {
+  .has-sidebar .place-map-layout > .station-map-area {
+    position: sticky;
+    top: var(--space-4);
+    z-index: 2;
+    align-self: start;
+    background: var(--surface);
+  }
+}
+
+@media (max-width: 1200px) {
+  .has-sidebar .station-map-layout { grid-template-columns: minmax(0, 1fr); }
+  .has-sidebar .station-map-area { border-right: 0; border-bottom: 1px solid var(--line); }
+  .has-sidebar .station-map { height: 330px; }
+}
 
 @media (max-width: 767px) {
   .public-heading { align-items: flex-start; }

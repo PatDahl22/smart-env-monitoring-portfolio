@@ -1,0 +1,81 @@
+{% load static i18n %}
+<section class="station-map-layout place-map-layout" id="{{ place_map_section_id|default:'places' }}" aria-labelledby="{{ place_map_heading_id|default:'places-heading' }}"
+  data-locale="{{ LANGUAGE_CODE }}"
+  data-api-url="{% url 'stockholm-places' %}"
+  {% if user.is_authenticated %}
+  data-favorites-url="{% url 'favorite-places' %}"
+  data-history-page="{% url 'history' %}"
+  data-open-history="{% translate 'Visa historik' %}"
+  data-favorite-label="{% translate 'Favorit för %(place)s' %}"
+  data-favorites-empty="{% translate 'Du har inga favoriter i platslistan. Avmarkera filtret och spara en plats med stjärnan.' %}"
+  data-favorites-load-error="{% translate 'Favoriterna kunde inte hämtas. Ladda om sidan för att försöka igen.' %}"
+  data-favorites-save-error="{% translate 'Favoriten kunde inte uppdateras. Försök igen.' %}"
+  {% endif %}
+  data-bath="{% translate 'Badplats' %}"
+  data-ice="{% translate 'Skridskois' %}"
+  data-temperature="{% translate 'Vattentemperatur' %}"
+  data-measured="{% translate 'Senaste prov' %}"
+  data-classification="{% translate 'Klassificering' %}"
+  data-bacteria="{% translate 'Bakterieprov' %}"
+  data-address="{% translate 'Adress' %}"
+  data-air-temperature="{% translate 'Aktuell lufttemperatur' %}"
+  data-weather-time="{% translate 'Väderdata' %}"
+  data-weather-source="{% translate 'Väderkälla' %}"
+  data-source="{% translate 'Källa' %}"
+  data-safety="{% translate 'Läs om issäkerhet' %}"
+  data-empty="{% translate 'Inga platser matchar filtret.' %}"
+  data-error="{% translate 'Platserna kunde inte hämtas just nu.' %}"
+  data-partial="{% translate 'En av datakällorna kunde inte uppdateras.' %}"
+  data-stale="{% translate 'Reservdata visas eftersom källan inte kunde nås.' %}"
+  data-updated="{% translate 'Källdata hämtad %(time)s' %}">
+  <div class="station-map-area">
+    <div class="station-map-toolbar">
+      <h2 id="{{ place_map_heading_id|default:'places-heading' }}">{% include "monitoring/icon.html" with icon="map" only %} {% translate "Karta över platser" %}</h2>
+      <div class="station-filters">
+        <div class="station-search">
+          <label for="place-query" class="visually-hidden">{% translate "Sök plats" %}</label>
+          {% include "monitoring/icon.html" with icon="search" only %}
+          <input type="search" id="place-query" autocomplete="off" placeholder="{% translate 'Sök plats…' %}">
+        </div>
+        <label for="place-category" class="visually-hidden">{% translate "Filtrera efter platstyp" %}</label>
+        <select id="place-category" class="station-filter">
+          <option value="all">{% translate "Alla platser" %}</option>
+          <option value="bath">{% translate "Badplatser" %}</option>
+          <option value="ice">{% translate "Skridskoisar" %}</option>
+        </select>
+        {% if user.is_authenticated %}
+        <label class="place-favorites-filter">
+          <input type="checkbox" id="place-favorites-only" disabled>
+          {% translate "Mina favoriter" %}
+        </label>
+        {% csrf_token %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="station-map-frame">
+      <div id="place-map" class="station-map" aria-label="{% translate 'Karta över badplatser och skridskoisar i Stockholm' %}"></div>
+      <div class="station-map-controls">
+        <button id="place-zoom-in" type="button" aria-label="{% translate 'Zooma in' %}">+</button>
+        <button id="place-zoom-out" type="button" aria-label="{% translate 'Zooma ut' %}">−</button>
+        <button id="place-map-reset" type="button" aria-label="{% translate 'Återställ kartan' %}">{% include "monitoring/icon.html" with icon="target" only %}</button>
+      </div>
+    </div>
+    <p id="place-tile-status" role="status" class="station-tile-status" hidden>{% translate "Kartbakgrunden kan inte visas. Platserna finns fortfarande i listan." %}</p>
+    <ul class="station-map-legend place-map-legend">
+      <li><span class="station-dot" data-state="available"></span>{% translate "Aktuellt provresultat" %}</li>
+      <li><span class="station-dot" data-state="attention"></span>{% translate "Anmärkning" %}</li>
+      <li><span class="station-dot" data-state="advisory"></span>{% translate "Avrådan" %}</li>
+      <li><span class="station-dot" data-state="unknown"></span>{% translate "Aktuell status saknas" %}</li>
+    </ul>
+    <p class="place-source-note">{% translate "Badplatsdata: Stockholms stad och Havs- och vattenmyndigheten. Isplatser: Stockholms stad. Lufttemperaturen är modellbaserad väderdata och visar inte om isen är säker eller bärig." %}</p>
+  </div>
+  <div class="station-list">
+    <div class="station-list-heading">
+      <h2>{% translate "Platser" %}</h2>
+      <span id="place-result-count" role="status" aria-label="{% translate 'Antal platser' %}"></span>
+    </div>
+    <p id="place-source-status" class="place-source-status" role="status"></p>
+    {% if user.is_authenticated %}<p id="place-favorites-status" class="place-source-status" role="status" hidden></p>{% endif %}
+    <div id="place-results"><p>{% translate "Hämtar platser…" %}</p></div>
+  </div>
+</section>

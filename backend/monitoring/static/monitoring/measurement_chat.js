@@ -45,6 +45,35 @@
     badge.className = ai ? "badge bg-info text-dark" : "badge bg-secondary";
     field("text").textContent = answer.text;
 
+    const historyLink = field("history-link");
+    if (historyLink) {
+      historyLink.hidden = !/^\/chat\/history\/#svar-\d+$/.test(answer.history_url);
+      if (!historyLink.hidden) historyLink.href = answer.history_url;
+    }
+    const downloadLink = field("download-link");
+    if (downloadLink) {
+      downloadLink.hidden = !/^\/chat\/history\/\d+\/answer\.txt$/.test(answer.download_url);
+      if (!downloadLink.hidden) downloadLink.href = answer.download_url;
+    }
+    const copy = field("copy");
+    if (copy) {
+      copy.hidden = !downloadLink || downloadLink.hidden;
+      copy.addEventListener("click", async () => {
+        try {
+          const asked = result.closest(".measurement-chat-turn").querySelector('[data-result="question"]').textContent;
+          await navigator.clipboard.writeText(`${asked}\n\n${answer.text}`);
+          showStatus("copied");
+        } catch {
+          showStatus("copyError", true);
+        }
+      });
+    }
+    const login = field("login");
+    if (login) {
+      login.hidden = !/^\/chat\/login\/[0-9a-f-]{36}\/$/.test(answer.login_url);
+      if (!login.hidden) login.href = answer.login_url;
+    }
+
     const period = field("period");
     const scope = answer.scope;
     field("period-line").hidden = !scope?.end;
@@ -63,7 +92,9 @@
     sources.hidden = answer.sources.length === 0;
     result.hidden = false;
 
-    if (answer.status.startsWith("clarify_") || ["invalid_period", "unknown_location", "unsupported"].includes(answer.status)) {
+    if (answer.status === "login_required") {
+      showStatus("loginRequired");
+    } else if (answer.status.startsWith("clarify_") || ["invalid_period", "unknown_location", "unsupported"].includes(answer.status)) {
       showStatus("clarify");
     } else if (["no_data", "insufficient_data"].includes(answer.status)) {
       showStatus("unavailable");
@@ -74,6 +105,13 @@
 
   function scrollToLatest() {
     scrollArea.scrollTop = scrollArea.scrollHeight;
+  }
+
+  function createTurn(asked) {
+    const turn = template.content.firstElementChild.cloneNode(true);
+    turn.querySelector('[data-result="question"]').textContent = asked;
+    transcript.append(turn);
+    return turn;
   }
 
   function openConversation() {
@@ -116,10 +154,8 @@
     busy = true;
     question.readOnly = true;
     submit.setAttribute("aria-disabled", "true");
-    const turn = template.content.firstElementChild.cloneNode(true);
+    const turn = createTurn(asked);
     const result = turn.querySelector(".measurement-chat-result");
-    turn.querySelector('[data-result="question"]').textContent = asked;
-    transcript.append(turn);
     scrollToLatest();
     showStatus("loading");
     try {
@@ -136,6 +172,8 @@
       });
       if (response.status === 401 || response.status === 403) {
         showStatus("accessError", true);
+      } else if (response.status === 429) {
+        showStatus("rateError", true);
       } else if (!response.ok) {
         showStatus("error", true);
       } else {
@@ -162,4 +200,13 @@
   window.addEventListener("hashchange", openFromHash);
   if (panel.hasAttribute("data-open-on-load")) openConversation();
   else openFromHash();
+
+  const resumed = panel.querySelector("#resumed-chat-answer");
+  if (resumed) {
+    const answer = JSON.parse(resumed.textContent);
+    const turn = createTurn(answer.question);
+    renderAnswer(turn.querySelector(".measurement-chat-result"), answer);
+    openConversation();
+    scrollToLatest();
+  }
 })();

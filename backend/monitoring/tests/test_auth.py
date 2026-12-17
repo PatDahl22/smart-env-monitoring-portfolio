@@ -67,7 +67,7 @@ class LoginLogoutTests(TestCase):
     def test_public_dashboard_works_without_login(self):
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, '<h1>Badvattenkvalitet</h1>', html=True)
+        self.assertContains(r, '<h1>Badplatser och skridskoisar</h1>', html=True)
 
     def test_public_dashboard_shows_login_link(self):
         r = self.client.get(reverse("dashboard"))

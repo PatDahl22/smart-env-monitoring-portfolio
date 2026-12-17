@@ -8,6 +8,8 @@ const DEFAULT_I18N = {
   range_hour: "senaste timmen", range_day: "senaste dygnet", range_week: "senaste 7 dagarna",
   range_all: "senaste 200 mätningarna", fetch_error: "Mätvärdena kunde inte hämtas.",
   no_readings: "Inga mätvärden ännu.", latest_status: "Senaste status: ", anomaly: "Avvikelse",
+  within_limit: "Inom projektgräns", stale_short: "Inaktuella mätningar", latest_reading: "Senaste mätvärde",
+  data_points: "%(count)s mätpunkter",
   threshold: "gräns", stale: "Mätningen är inaktuell eller saknar giltig tid.",
   show_history: "Visa historik", show_history_for: "Visa historik för %(sensor)s",
   mixed_history: "Historiken innehåller olika mätstorheter och kan inte visas i samma diagram.",
@@ -50,6 +52,7 @@ let selected = null;
 let activeRange = "all";
 let latestReadings = [];
 let readingsSnapshot;
+let locationCardSnapshot;
 let historySnapshot;
 let historySensors = [];
 let inFlight = false;         // förhindrar överlappande uppdateringar (issue #24)
@@ -138,6 +141,51 @@ function renderCards(items) {
   }
 }
 
+function renderLocationCards(items) {
+  const container = $("overview-location-cards");
+  if (!container) return;
+  const snapshot = JSON.stringify(items);
+  if (locationCardSnapshot === snapshot) return;
+  locationCardSnapshot = snapshot;
+  const locations = new Map();
+  for (const reading of items) {
+    const id = locationId(reading.sensor_id);
+    if (!locations.has(id)) locations.set(id, { id, name: sensorDisplayName(id), readings: [] });
+    locations.get(id).readings.push(reading);
+  }
+  if (!locations.size) {
+    container.replaceChildren(el("p", "text-muted", t("no_readings")));
+    return;
+  }
+  const cards = Array.from(locations.values()).map(location => {
+    const byMetric = new Map(location.readings.map(reading => [reading.metric, reading]));
+    const primary = byMetric.get("turbidity") || location.readings[0];
+    const temperature = byMetric.get("temperature");
+    const timestamps = location.readings.map(reading => Date.parse(reading.timestamp));
+    const stale = timestamps.some(timestamp => !Number.isFinite(timestamp) || Date.now() - timestamp > STALE_MS);
+    const anomaly = location.readings.some(reading => isAnomaly(reading.status));
+    const state = stale ? "stale" : anomaly ? "anomaly" : "ok";
+    const card = el("article", "overview-location-card");
+    card.dataset.state = state;
+    const heading = el("div", "overview-location-card-heading");
+    heading.append(el("h3", "", location.name), el("span", "overview-status", state === "stale" ? t("stale_short") : state === "anomaly" ? t("anomaly") : `✓ ${t("within_limit")}`));
+    const value = el("div", "overview-location-value");
+    value.append(formatReading(Number(primary.value)), " ", el("small", "", primary.unit));
+    const threshold = primary.threshold == null ? "" : ` (${t("threshold")} ${formatNumber(primary.threshold)} ${primary.unit})`;
+    const details = el("dl", "overview-location-details");
+    if (temperature) {
+      details.append(el("dt", "", LABELS.temperature), el("dd", "", `${formatReading(Number(temperature.value))} ${temperature.unit}`));
+    }
+    details.append(el("dt", "", t("latest_reading")), el("dd", "", fmt(primary.timestamp)));
+    const link = el("a", "overview-location-link", t("show_history"));
+    link.href = `${MAIN.dataset.historyUrl}?sensor_id=${encodeURIComponent(primary.sensor_id)}`;
+    link.setAttribute("aria-label", t("show_history_for", { sensor: sensorOptionLabel(primary.sensor_id) }));
+    card.append(heading, value, el("p", "overview-location-metric", `${LABELS[primary.metric] || primary.metric}${threshold}`), details, link);
+    return card;
+  });
+  container.replaceChildren(...cards);
+}
+
 function renderWorkspaceReadings(items, emptyMessage) {
   const table = $("reading-table");
   if (!table) return;
@@ -182,6 +230,19 @@ function renderChart(data) {
   renderHistoryTable(mixed ? [] : rows, data.unit);
   const message = $("history-message");
   const explanation = $("chart-explanation");
+  const stats = $("history-dashboard-stats");
+  if (stats) {
+    stats.hidden = mixed || !rows.length;
+    if (!stats.hidden) {
+      const values = rows.map(row => Number(row.value)).filter(Number.isFinite);
+      $("history-stat-min").textContent = `${formatReading(Math.min(...values))} ${data.unit || ""}`;
+      $("history-stat-max").textContent = `${formatReading(Math.max(...values))} ${data.unit || ""}`;
+      $("history-stat-average").textContent = `${formatReading(values.reduce((sum, value) => sum + value, 0) / values.length)} ${data.unit || ""}`;
+      $("history-stat-anomalies").textContent = String(rows.filter(row => isAnomaly(row.status)).length);
+    }
+  }
+  const selectionSummary = $("history-selection-summary");
+  if (selectionSummary && selected) selectionSummary.textContent = `${sensorOptionLabel(selected)} · ${t("data_points", { count: rows.length })}`;
   message.textContent = mixed ? t("mixed_history") :
     rows.length ? "" : t("no_interval_readings");
   message.className = mixed ? "alert alert-warning" : "text-muted";
@@ -372,6 +433,7 @@ async function refresh() {
     }
     latestReadings = (await getJSON("/api/readings/latest/")).results;
     renderCards(latestReadings);
+    renderLocationCards(latestReadings);
     renderWorkspaceReadings(latestReadings, t("no_readings"));
     globalThis.updateStationMap?.(latestReadings, STALE_MS);
     const summary = {
@@ -389,7 +451,7 @@ async function refresh() {
     } else if (HAS_HISTORY_PANEL) {
       renderRangeError(t("no_readings"));
     }
-    $("updated").textContent = t("updated", { time: new Date().toLocaleTimeString(LOCALE) });
+    ($("sensor-history-updated") || $("sensor-updated") || $("updated")).textContent = t("updated", { time: new Date().toLocaleTimeString(LOCALE) });
     $("error").classList.add("d-none");
   } catch (e) {
     if (HAS_HISTORY_PANEL && (e.status === 401 || e.status === 403)) {
@@ -398,8 +460,9 @@ async function refresh() {
     if (latestReadings.length) renderCards(latestReadings);
     else if ($("cards")) $("cards").replaceChildren(el("p", "text-muted", t("unavailable")));
     renderWorkspaceReadings(latestReadings, t("unavailable"));
+    renderLocationCards(latestReadings);
     globalThis.updateStationMap?.(latestReadings, STALE_MS);
-    $("updated").textContent = t("update_failed");
+    ($("sensor-history-updated") || $("sensor-updated") || $("updated")).textContent = t("update_failed");
     $("error").textContent = t("refresh_error");
     $("error").classList.remove("d-none");
   } finally {

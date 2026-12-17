@@ -1,0 +1,45 @@
+{% extends "monitoring/base.html" %}
+{% load i18n tz %}
+
+{% block title %}{% translate "Min chatthistorik" %}{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">{% translate "AI-ASSISTENT" %}</p>
+    <h1>{% translate "Min chatthistorik" %}</h1>
+    <p>{% translate "Dina sparade frågor och svar visas bara för dig." %}</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'dashboard' %}#measurement-chat">{% include "monitoring/icon.html" with icon="chat" only %} {% translate "Öppna AI-assistenten" %}</a>
+</header>
+
+{% for exchange in exchanges %}
+  <article id="svar-{{ exchange.pk }}" class="panel mb-3 chat-history-entry">
+    <div class="section-heading mt-0">
+      <div>
+        <h2 class="h5">{{ exchange.question }}</h2>
+        <p class="small text-muted mb-0">{% timezone "UTC" %}{{ exchange.created_at|date:"SHORT_DATETIME_FORMAT" }}{% endtimezone %} UTC</p>
+      </div>
+    </div>
+    <p>{{ exchange.answer.text|linebreaksbr }}</p>
+    <div class="d-flex flex-wrap gap-2">
+      {% if exchange.answer.history_url %}
+        <a class="btn btn-outline-secondary" href="{{ exchange.answer.history_url }}">{% translate "Visa mätvärden" %}</a>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="{% url 'chat-download' exchange.pk %}">{% translate "Hämta svar som text" %}</a>
+    </div>
+  </article>
+{% empty %}
+  <section class="panel empty-state">
+    <h2 class="h5">{% translate "Ingen chatthistorik ännu" %}</h2>
+    <p>{% translate "Dina frågor sparas här när du använder AI-assistenten som inloggad." %}</p>
+  </section>
+{% endfor %}
+
+{% if is_paginated %}
+  <nav class="d-flex gap-3" aria-label="{% translate 'Sidor i chatthistoriken' %}">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">{% translate "Föregående" %}</a>{% endif %}
+    <span>{% blocktranslate with number=page_obj.number total=page_obj.paginator.num_pages %}Sida {{ number }} av {{ total }}{% endblocktranslate %}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">{% translate "Nästa" %}</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

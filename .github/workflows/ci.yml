@@ -39,11 +39,5 @@ jobs:
       - name: Sensor-tester
         run: cd sensor && python -m unittest discover -s tests -t .
 
-      - name: Dashboard-tester
-        run: node backend/monitoring/tests/dashboard.test.cjs
-
-      - name: Chattgränssnittstester
-        run: node --test backend/monitoring/tests/measurement_chat.test.cjs
-
-      - name: Karttester
-        run: node --test backend/monitoring/tests/station_map.test.cjs
+      - name: JavaScript-tester
+        run: node --test backend/monitoring/tests/*.test.cjs

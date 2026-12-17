@@ -46,7 +46,8 @@ class ReviewRegressionsTests(TestCase):
         response = self.client.get(reverse("dashboard"))
         self.assertNotContains(response, "data-assessments-url")
         self.assertNotContains(response, 'id="ai-quality-list"')
-        self.assertContains(response, 'id="ai-status"')
+        self.assertNotContains(response, 'id="ai-status"')
+        self.assertNotContains(response, "monitoring/ai_status.js")
 
     def answer(self, url, **kwargs):
         text = kwargs["json"]["format"]["properties"]["summary"]["enum"][0]

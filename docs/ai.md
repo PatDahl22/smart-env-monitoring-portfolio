@@ -7,7 +7,7 @@ Plattformen kan använda en **lokal** AI-modell via [Ollama](https://ollama.com)
 | Avvikelsedetektion och sensorfelsmarkering | Nej (statistik) | Markerar mätvärden som misstänkt sensorfel eller statistisk avvikelse |
 | Ollama-klient, konfiguration, reservläge | – | Gemensam grund för textfunktionerna |
 | "Läget just nu" på dashboarden | Ja, med reservtext | Kort sammanfattning, märkt som AI-genererad |
-| [Chatt-API för inloggade användare](chatbot.md) | Ja, med reservtext | Frågor om mätvärden, historik och bedömningar med källor |
+| [Chatt-API med gästläge och privat historik](chatbot.md) | Ja, med reservtext | Publika frågor om senaste värde samt inloggade frågor om historik och bedömningar med källor |
 | Förklaring i avvikelsemejl | Ja, utelämnas annars | Två meningar om värdet och trenden |
 | Modelljämförelse | Ja | Kommando som provar flera modeller på samma indata |
 
@@ -31,11 +31,11 @@ Små modeller (1–4 miljarder parametrar) går att köra på en vanlig bärbar 
 
 Lägg i `.env` i projektroten (se `.env.example`) och starta om servern:
 
-```
+``
 AI_ENABLED=1
 OLLAMA_URL=http://127.0.0.1:11434
 OLLAMA_MODEL=llama3.2:3b
-```
+``
 
 | Variabel | Standard | Betydelse |
 | --- | --- | --- |
