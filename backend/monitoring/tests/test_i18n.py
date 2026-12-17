@@ -20,8 +20,8 @@ class InternationalisationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '<html lang="sv">')
-        self.assertContains(response, "Badvattenkvalitet")
-        self.assertContains(response, "Senaste mätvärden")
+        self.assertContains(response, "Badplatser och skridskoisar")
+        self.assertContains(response, "Hämtar platser")
         self.assertContains(response, 'action="/i18n/setlang/"')
         self.assertContains(response, '<option value="sv" selected>')
 
@@ -33,10 +33,9 @@ class InternationalisationTests(TestCase):
 
         dashboard = self.client.get(reverse("dashboard"))
         self.assertContains(dashboard, '<html lang="en">')
-        self.assertContains(dashboard, "Bathing water quality")
-        self.assertContains(dashboard, "Latest readings")
-        self.assertContains(dashboard, "Turbidity")
-        self.assertNotContains(dashboard, "Senaste mätvärden")
+        self.assertContains(dashboard, "Bathing places and ice rinks")
+        self.assertContains(dashboard, "Loading places")
+        self.assertNotContains(dashboard, "Badplatser och skridskoisar")
 
         login = self.client.get(reverse("login"))
         self.assertContains(login, '<html lang="en">')
@@ -47,10 +46,9 @@ class InternationalisationTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
         self.assertContains(response, '<html lang="de">')
-        self.assertContains(response, "Badegewässerqualität")
-        self.assertContains(response, "Neueste Messwerte")
-        self.assertContains(response, "Trübung")
-        self.assertNotContains(response, "Senaste mätvärden")
+        self.assertContains(response, "Badestellen und Eisbahnen")
+        self.assertContains(response, "Orte werden geladen")
+        self.assertNotContains(response, "Badplatser och skridskoisar")
 
     def test_authenticated_workspaces_use_the_selected_language(self):
         self.client.force_login(self.user)
@@ -61,7 +59,7 @@ class InternationalisationTests(TestCase):
         reports = self.client.get(reverse("report-list"))
 
         self.assertContains(history, '<html lang="en">')
-        self.assertContains(history, "Explore previous readings")
+        self.assertContains(history, "Choose a bathing or skating place to see its available history.")
         self.assertContains(messages, "You have no saved messages.")
         self.assertContains(reports, "Reports")
 

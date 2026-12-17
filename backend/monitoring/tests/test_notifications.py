@@ -22,6 +22,7 @@ User = get_user_model()
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     PLATFORM_BASE_URL="https://monitor.example.test",
     ANOMALY_THRESHOLDS={"turbidity": 30, "temperature": 25},
+    SHOW_SENSOR_DEMO=True,
 )
 class NotificationTests(TestCase):
     @classmethod

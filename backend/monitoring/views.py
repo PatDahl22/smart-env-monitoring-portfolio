@@ -9,7 +9,7 @@ from django.utils import formats, timezone
 from django.utils.translation import get_language, gettext as _
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
-from django.utils.dateparse import parse_datetime
+from django.utils.dateparse import parse_date, parse_datetime
 from django.views.generic import TemplateView
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
@@ -21,9 +21,11 @@ from rest_framework.views import APIView
 from . import services
 from .ai.chat_questions import MAX_QUESTION_LENGTH
 from .ai.chat_text import OFFICIAL_BATHING_URL
+from .chat_history import RESUMED_CHAT_SESSION, chat_result
 from .serializers import SENSOR_ID_RE, ReadingSerializer
-from .models import Reading
+from .models import ChatExchange, Reading
 from .notifications import messages_for
+from .places import get_stockholm_bathing_history, get_stockholm_place_history, get_stockholm_places
 
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseBadRequest
@@ -59,6 +61,7 @@ class DashboardView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["show_sensor_demo"] = settings.SHOW_SENSOR_DEMO
         context["reading_stale_seconds"] = max(
             1, settings.READING_STALE_SECONDS)
         context["dashboard_i18n"] = {
@@ -74,6 +77,10 @@ class DashboardView(TemplateView):
             "no_readings": _("Inga mätvärden ännu."),
             "latest_status": _("Senaste status: "),
             "anomaly": _("Avvikelse"),
+            "within_limit": _("Inom projektgräns"),
+            "stale_short": _("Inaktuella mätningar"),
+            "latest_reading": _("Senaste mätvärde"),
+            "data_points": _("%(count)s mätpunkter"),
             "threshold": _("gräns"),
             "stale": _("Mätningen är inaktuell eller saknar giltig tid."),
             "show_history": _("Visa historik"),
@@ -97,10 +104,16 @@ class DashboardView(TemplateView):
             "update_failed": _("Uppdateringen misslyckades"),
             "refresh_error": _("Kunde inte hämta nya mätvärden. Kontrollera anslutningen eller logga in igen. Ett nytt försök görs automatiskt."),
         }
-        if self.request.user.is_authenticated and self.template_name == "monitoring/dashboard.html":
-            context["recent_notifications"] = messages_for(self.request.user)[:3]
+        if self.template_name == "monitoring/dashboard.html":
             context["chat_max_length"] = MAX_QUESTION_LENGTH
             context["chat_information_url"] = OFFICIAL_BATHING_URL
+            if self.request.user.is_authenticated:
+                context["recent_notifications"] = messages_for(self.request.user)[:3]
+                exchange_id = self.request.session.pop(RESUMED_CHAT_SESSION, None)
+                if exchange_id is not None:
+                    exchange = ChatExchange.objects.filter(pk=exchange_id, user=self.request.user).first()
+                    if exchange:
+                        context["resumed_chat"] = chat_result(exchange)
         return context
 
 
@@ -116,6 +129,37 @@ class HealthView(APIView):
     def get(self, request):
         connection.ensure_connection()
         return Response({"status": "ok"})
+
+
+class StockholmPlaceListView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        payload = get_stockholm_places()
+        response_status = status.HTTP_200_OK if payload["results"] else status.HTTP_503_SERVICE_UNAVAILABLE
+        return Response(payload, status=response_status)
+
+
+class StockholmBathingHistoryView(APIView):
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        place_id = request.query_params.get("place_id") or None
+        start_raw = request.query_params.get("start")
+        end_raw = request.query_params.get("end")
+        start = parse_date(start_raw) if start_raw else None
+        end = parse_date(end_raw) if end_raw else None
+        if start_raw and start is None:
+            raise ValidationError({"start": "Använd datumformatet ÅÅÅÅ-MM-DD."})
+        if end_raw and end is None:
+            raise ValidationError({"end": "Använd datumformatet ÅÅÅÅ-MM-DD."})
+        if start and end and start > end:
+            raise ValidationError({"end": "Måste vara samma datum som eller senare än start."})
+        history = get_stockholm_place_history if request.query_params.get("catalog") == "1" else get_stockholm_bathing_history
+        payload = history(place_id, start, end)
+        response_status = status.HTTP_200_OK if payload["places"] else status.HTTP_503_SERVICE_UNAVAILABLE
+        return Response(payload, status=response_status)
 
 
 class SensorListView(APIView):
@@ -158,7 +202,7 @@ class ReadingListCreateView(APIView):
         sensor_id = q.get("sensor_id")
         if sensor_id is not None and not SENSOR_ID_RE.fullmatch(sensor_id):
             raise ValidationError(
-                {"sensor_id": "Använd 1–100 tecken: a-z, 0-9, '-' eller '_', med bokstav eller siffra först."})
+                {"sensor_id": "Använd 1-100 tecken: a-z, 0-9, '-' eller '_', med bokstav eller siffra först."})
         try:
             limit = int(q.get("limit", settings.HISTORY_DEFAULT_LIMIT))
         except ValueError:

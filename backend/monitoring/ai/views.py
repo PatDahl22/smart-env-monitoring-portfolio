@@ -4,12 +4,15 @@ from datetime import datetime, timezone
 from django.utils.translation import get_language, gettext as _
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from ..chat_history import chat_result, remember_guest_answer, store_chat_exchange
 from ..models import Reading, ReadingAssessment
 from ..serializers import SENSOR_ID_RE
 from . import chat, config, summary
@@ -42,7 +45,30 @@ class AIChatView(APIView):
     def post(self, request):
         question = ChatQuestionSerializer(data=request.data)
         question.is_valid(raise_exception=True)
-        return Response(chat.get_chat_answer(**question.validated_data))
+        answer = chat.get_chat_answer(**question.validated_data)
+        exchange = store_chat_exchange(
+            request.user, question.validated_data["question"], answer,
+        )
+        return Response(chat_result(exchange))
+
+
+class GuestChatThrottle(AnonRateThrottle):
+    scope = "guest_chat"
+    rate = "10/min"
+
+
+@method_decorator((never_cache, csrf_protect), name="dispatch")
+class GuestChatView(APIView):
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [AllowAny]
+    throttle_classes = [GuestChatThrottle]
+
+    def post(self, request):
+        question = ChatQuestionSerializer(data=request.data)
+        question.is_valid(raise_exception=True)
+        answer = chat.get_chat_answer(**question.validated_data, latest_only=True)
+        login_url = remember_guest_answer(request.session, question.validated_data["question"], answer)
+        return Response({**answer, "login_url": login_url})
 
 
 @method_decorator(never_cache, name="dispatch")

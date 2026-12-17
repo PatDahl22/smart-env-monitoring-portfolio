@@ -96,7 +96,7 @@ def _model_explanations(data, claims, words):
     return [render_explanation(ref, claims[ref]) for ref in refs], model, None
 
 
-def get_chat_answer(question, sensor_id=None, metric=None, start=None, end=None):
+def get_chat_answer(question, sensor_id=None, metric=None, start=None, end=None, *, latest_only=False):
     now = timezone.now()
     words = _question_words(question)
     interpretation_model = None
@@ -110,6 +110,11 @@ def get_chat_answer(question, sensor_id=None, metric=None, start=None, end=None)
         question, sensor_id, metric, start, end, now,
         infer_kind=infer_kind if words and config.enabled() else None,
     )
+    if latest_only and (
+        (query is not None and (query.kind != "latest" or query.start is not None or query.end is not None))
+        or status == "clarify_period" or start is not None or end is not None
+    ):
+        status, query = "login_required", None
     if query is None:
         return {
             "status": status, "text": STATUS_TEXT[status](), "source": "fallback",
@@ -118,7 +123,7 @@ def get_chat_answer(question, sensor_id=None, metric=None, start=None, end=None)
             "information_url": OFFICIAL_BATHING_URL if status == "bathing_information" else None,
         }
 
-    data = get_chat_data(query, now)
+    data = get_chat_data(query, now, include_assessments=not latest_only)
     model = None
     fallback_reason = None
     explanations = []

@@ -97,6 +97,13 @@ html:has(.measurement-chat[open]) { overflow: hidden; }
 .measurement-chat-sources { margin-block-start: var(--space-2); }
 .measurement-chat-sources > summary { cursor: pointer; min-block-size: 44px; align-content: center; }
 .measurement-chat-sources ul { padding-inline-start: var(--space-5); font-size: .83rem; }
+.measurement-chat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+.app-body .measurement-chat-actions .btn { padding-inline: var(--space-3); }
 .measurement-chat-composer {
   border-block-start: 1px solid var(--line);
   margin: 0;

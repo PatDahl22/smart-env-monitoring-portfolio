@@ -98,6 +98,7 @@ class InternalNotificationEligibilityTests(TestCase):
             self.assertIn("58,1", text)
 
 
+@override_settings(SHOW_SENSOR_DEMO=True)
 class HistoryExportContractTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("history-reader")

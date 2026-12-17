@@ -46,6 +46,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "monitoring.context_processors.feature_flags",
             ]
         },
     }
@@ -109,6 +110,9 @@ HISTORY_MAX_LIMIT = 5000
 MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 MQTT_SUBSCRIBE_TOPIC = os.getenv("MQTT_SUBSCRIBE_TOPIC", "beach/+/readings")
+# Den tidigare Chicago-baserade sensordemon är endast avsedd för lokal
+# utveckling. Portfoliovyn visar officiella svenska platsdata som standard.
+SHOW_SENSOR_DEMO = os.getenv("SHOW_SENSOR_DEMO", "0") == "1"
 
 LOGGING = {
     "version": 1,

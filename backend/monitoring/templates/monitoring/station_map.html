@@ -1,5 +1,5 @@
 {% load i18n %}
-<section class="station-map-layout" id="readings" aria-labelledby="readings-heading"
+<section class="station-map-layout" id="{{ station_map_section_id|default:'readings' }}" aria-labelledby="{{ station_map_heading_id|default:'readings-heading' }}"
   data-locale="{{ LANGUAGE_CODE }}"
   data-ok="{% translate 'Inom projektgräns' %}"
   data-anomaly="{% translate 'Avvikelse' %}"
@@ -11,7 +11,7 @@
   data-empty="{% translate 'Inga mätplatser matchar filtret.' %}">
   <div class="station-map-area">
     <div class="station-map-toolbar">
-      <h2 id="readings-heading">{% include "monitoring/icon.html" with icon="map" only %} {% translate "Karta över mätplatser" %}</h2>
+      <h2 id="{{ station_map_heading_id|default:'readings-heading' }}">{% include "monitoring/icon.html" with icon="map" only %} {% translate "Karta över mätplatser" %}</h2>
       <div class="station-filters">
         <div class="station-search">
           <label for="station-query" class="visually-hidden">{% translate "Sök mätplats" %}</label>

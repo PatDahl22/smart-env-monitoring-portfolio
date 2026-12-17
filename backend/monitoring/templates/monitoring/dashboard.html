@@ -1,14 +1,16 @@
 {% extends "monitoring/base.html" %}
 {% load static tz i18n %}
-{% block title %}{% if user.is_authenticated and request.GET.section == 'assistant' %}{% translate "AI-assistent" %}{% elif user.is_authenticated %}{% translate "Min översikt" %}{% else %}{% translate "Mätvärden" %}{% endif %}{% endblock %}
-{% block extra_head %}{% if not user.is_authenticated %}
+{% block title %}{% if show_sensor_demo and user.is_authenticated and request.GET.section == 'assistant' %}{% translate "AI-assistent" %}{% elif user.is_authenticated %}{% translate "Min översikt" %}{% else %}{% translate "Badplatser och skridskoisar" %}{% endif %}{% endblock %}
+{% block extra_head %}{% if not show_sensor_demo or not user.is_authenticated or request.GET.section != 'assistant' %}
 <link href="{% static 'monitoring/vendor/leaflet/leaflet.css' %}" rel="stylesheet">
-<link href="{% static 'monitoring/station-map.css' %}" rel="stylesheet">
-{% else %}
+<link href="{% static 'monitoring/station-map.css' %}?v=favorites" rel="stylesheet">
+{% endif %}
+{% if show_sensor_demo %}
 <link href="{% static 'monitoring/measurement-chat.css' %}" rel="stylesheet">
-{% endif %}{% endblock %}
+{% endif %}
+{% endblock %}
 {% block content %}
-{% if user.is_authenticated and request.GET.section == 'assistant' %}
+{% if show_sensor_demo and user.is_authenticated and request.GET.section == 'assistant' %}
 <header class="page-heading">
   <div><p class="eyebrow">{% translate "MÄTDATA" %}</p>
   <h1>{% translate "AI-assistent" %}</h1></div>
@@ -19,19 +21,53 @@
 <header class="page-heading">
   <div><p class="eyebrow">{% translate "MILJÖÖVERVAKNING" %}</p>
   <h1>{% translate "Min översikt" %}</h1>
-  <p>{% translate "Senaste mätvärdena och dina sparade meddelanden på ett ställe." %}</p></div>
+  <p>{% translate "Utforska Stockholms badplatser, officiella badvattenprov och platser för skridskoåkning." %}</p></div>
   <span id="updated" class="update-status">{% translate "Laddar…" %}</span>
 </header>
-<div class="summary-grid mb-4" aria-label="{% translate 'Sammanfattning av senaste mätvärden' %}">
+{% include "monitoring/place_map.html" with place_map_section_id="places" place_map_heading_id="places-heading" %}
+{% if show_sensor_demo %}
+<section class="overview-sites" aria-labelledby="overview-sites-heading">
+  <div class="section-heading mt-0 overview-section-heading">
+    <div><p class="eyebrow">{% translate "SIMULERAD DEMODATA" %}</p><h2 id="overview-sites-heading">{% translate "Sensormätningar i demon" %}</h2><p>{% translate "Chicago-datan är simulerad och hålls separat från Stockholms officiella platsdata. Projektstatusen är inte ett badråd." %}</p></div>
+    <span id="sensor-updated" class="update-status">{% translate "Laddar…" %}</span>
+  </div>
+  <div id="overview-location-cards" class="overview-location-grid"><p class="text-muted">{% translate "Hämtar mätvärden…" %}</p></div>
+</section>
+<div class="summary-grid overview-kpis mb-4" aria-label="{% translate 'Sammanfattning av senaste mätvärden' %}">
   <article class="summary-card"><p>{% translate "Mätpunkter" %}</p><strong id="summary-total">—</strong><small>{% translate "Med ett senaste mätvärde" %}</small></article>
   <article class="summary-card"><p>{% translate "Avvikelser" %}</p><strong id="summary-anomaly">—</strong><small>{% translate "Enligt senast uppmätt status" %}</small></article>
   <article class="summary-card"><p>{% translate "Inaktuella mätningar" %}</p><strong id="summary-stale">—</strong><small>{% translate "Behöver en ny uppdatering" %}</small></article>
 </div>
-<section class="panel mb-4" id="readings" aria-labelledby="readings-heading">
-  <div class="section-heading mt-0">
-    <h2 id="readings-heading">{% translate "Senaste mätvärden" %}</h2>
-    <a class="btn btn-outline-secondary" href="{% url 'history' %}">{% translate "Visa historik" %} {% include "monitoring/icon.html" with icon="arrow" only %}</a>
+<section class="panel dashboard-history mb-4" id="history-panel" aria-labelledby="dashboard-history-heading">
+  <div class="dashboard-history-heading">
+    <div><h2 id="dashboard-history-heading">{% translate "Historik" %}</h2><p id="history-selection-summary" class="text-muted mb-0">{% translate "Välj plats och mätvärde." %}</p></div>
+    <div class="dashboard-history-actions"><button id="download-pdf" type="button" class="btn btn-outline-secondary">{% include "monitoring/icon.html" with icon="download" only %} {% translate "PDF" %}</button><a class="btn btn-outline-secondary" href="{% url 'history' %}">{% translate "Öppna hela historiken" %} {% include "monitoring/icon.html" with icon="arrow" only %}</a></div>
   </div>
+  <div class="dashboard-history-controls">
+    <div><label class="form-label" for="history-location">{% translate "Mätplats" %}</label><select id="history-location" class="form-select"></select></div>
+    <div><label class="form-label" for="sensor">{% translate "Mätvärde" %}</label><select id="sensor" class="form-select"></select></div>
+    <div><span class="form-label d-block">{% translate "Period" %}</span><div class="history-ranges" role="group" aria-label="{% translate 'Snabbval för tidsintervall' %}">
+      <button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="hour" aria-pressed="false">1 h</button>
+      <button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="day" aria-pressed="false">24 h</button>
+      <button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="week" aria-pressed="false">{% translate "7 dagar" %}</button>
+      <button type="button" class="btn btn-sm btn-outline-primary range-preset active" data-range="all" aria-pressed="true">{% translate "Senaste 200" %}</button>
+    </div></div>
+  </div>
+  <input id="from" type="datetime-local" hidden><input id="to" type="datetime-local" hidden>
+  <button id="apply" type="button" hidden>{% translate "Filtrera" %}</button><button id="reset" type="button" hidden>{% translate "Nollställ" %}</button>
+  <p id="interval-summary" class="small text-muted mb-2" role="status">{% translate "Intervall: senaste 200 mätningarna." %}</p>
+  <p id="history-message" class="text-muted" role="status"></p>
+  <div class="chart-frame dashboard-chart"><canvas hidden id="chart" role="img" aria-label="{% translate 'Historiska mätvärden över tid' %}" aria-describedby="chart-explanation"></canvas></div>
+  <p id="chart-explanation" class="small text-muted mt-2" hidden></p>
+  <div id="history-dashboard-stats" class="history-dashboard-stats" hidden>
+    <div><span>{% translate "Lägst" %}</span><strong id="history-stat-min">—</strong></div>
+    <div><span>{% translate "Högst" %}</span><strong id="history-stat-max">—</strong></div>
+    <div><span>{% translate "Medel" %}</span><strong id="history-stat-average">—</strong></div>
+    <div><span>{% translate "Avvikelser" %}</span><strong id="history-stat-anomalies">—</strong></div>
+  </div>
+</section>
+<details class="panel mb-4 overview-readings-details" id="readings">
+  <summary id="readings-heading">{% translate "Senaste mätvärden i detalj" %}</summary>
   <div class="table-scroll" role="region" aria-labelledby="readings-heading" tabindex="0">
     <table class="data-table">
       <thead><tr>
@@ -44,21 +80,23 @@
       <tbody id="reading-table"><tr><td colspan="5">{% translate "Hämtar mätvärden…" %}</td></tr></tbody>
     </table>
   </div>
-</section>
+</details>
+{% endif %}
 {% else %}
 <header class="page-heading public-heading">
-  <div><p class="eyebrow">{% translate "MILJÖÖVERVAKNING" %} / CHICAGO</p>
-  <h1>{% translate "Badvattenkvalitet" %}</h1>
-  <p>{% translate "Följ vattentemperatur och turbiditet vid tre mätplatser längs Michigansjön." %}</p></div>
-  <div class="public-location"><p>{% include "monitoring/icon.html" with icon="pin" only %} Chicago, USA</p>
+  <div><p class="eyebrow">{% translate "MILJÖÖVERVAKNING" %} / STOCKHOLM</p>
+  <h1>{% translate "Badplatser och skridskoisar" %}</h1>
+  <p>{% translate "Utforska Stockholms badplatser, officiella badvattenprov och platser för skridskoåkning." %}</p></div>
+  <div class="public-location"><p>{% include "monitoring/icon.html" with icon="pin" only %} {% translate "Stockholm, Sverige" %}</p>
   <p id="updated" class="update-status">{% translate "Laddar…" %}</p></div>
 </header>
-{% include "monitoring/station_map.html" %}
+{% include "monitoring/place_map.html" %}
 {% endif %}
 <noscript><p class="alert alert-info mt-3">{% translate "Aktivera JavaScript för att hämta de senaste mätvärdena." %}</p></noscript>
 <div id="error" class="alert alert-danger mt-3 d-none" role="alert"></div>
 
 {% if user.is_authenticated %}
+  {% if show_sensor_demo %}
   {% include "monitoring/measurement_chat.html" %}
   {% include "monitoring/measurement_summary.html" %}
   <section class="panel mt-4" aria-labelledby="messages-heading">
@@ -69,36 +107,36 @@
       <div class="empty-state"><h3 class="h5">{% translate "Inga meddelanden ännu" %}</h3><p>{% translate "Dina sparade avvikelser visas här när det finns några." %}</p></div>
     {% endfor %}
   </section>
+  {% endif %}
 {% else %}
-  <section class="public-summary" aria-labelledby="public-summary-heading">
-    <h2 class="mb-3" id="public-summary-heading">{% translate "Läget i mätområdet" %}</h2>
-    <div class="public-summary-grid">
-      <div>{% include "monitoring/measurement_summary.html" %}</div>
-      <div class="public-workspace">
-        <h3>{% include "monitoring/icon.html" with icon="history" only %} {% translate "Fördjupa dig i mätningarna" %}</h3>
-        <p>{% translate "Logga in för att öppna historik, meddelanden och rapporter." %}</p>
-        <a href="{% url 'login' %}">{% translate "Öppna arbetsytan" %} {% include "monitoring/icon.html" with icon="arrow" only %}</a>
-      </div>
-    </div>
+  {% if show_sensor_demo %}
+  {% include "monitoring/measurement_chat.html" %}
+  {% endif %}
+  <section class="panel mt-4" id="about-place-data" aria-labelledby="about-place-data-heading">
+    <h2 id="about-place-data-heading">{% translate "Om platsinformationen" %}</h2>
+    <p>{% translate "Badplatser och provresultat hämtas från Stockholms stad och Havs- och vattenmyndigheten. Provdatumet visar när vattenprovet togs och är inte en realtidsmätning." %}</p>
+    <p>{% translate "För skridskoisar finns ingen aktuell säkerhetsbedömning i källan. Kontrollera alltid isen på plats och följ Stockholms stads råd om issäkerhet." %}</p>
+    {% if show_sensor_demo %}<p class="mb-0"><strong>{% translate "AI-assistenten är fortfarande en demo" %}:</strong> {% translate "frågor om sensormätningar besvaras utifrån simulerad Chicago-data tills assistenten har kopplats till Stockholms källor." %}</p>{% endif %}
   </section>
-  <details class="public-all-readings">
-    <summary>{% translate "Senaste mätvärden" %}</summary>
-    <div id="cards" class="row g-3"><p class="text-muted">{% translate "Hämtar mätvärden…" %}</p></div>
-  </details>
 {% endif %}
+{% if show_sensor_demo and user.is_authenticated %}
 <details class="reading-note" id="about-readings"><summary>{% translate "Om mätvärdena och deras status" %}</summary><p>{% translate "Mätvärdena kommer från en simulator som återspelar verkliga datasetvärden, inte aktuella mätningar på plats. Tiden som visas är simulatorns sändtid." %}</p><p><strong>✔ OK</strong> {% translate "betyder att värdet inte överstiger projektets gräns." %} <strong>⚠ {% translate "Avvikelse" %}</strong> {% translate "betyder att gränsen har överskridits. Informationen är inte ett badråd och bedömer inte om vattnet är säkert att bada i." %}</p></details>
+{% endif %}
 {% endif %}
 {% endblock %}
 {% block scripts %}
-{% if not user.is_authenticated or request.GET.section != 'assistant' %}
-{{ dashboard_i18n|json_script:"dashboard-i18n" }}
-{% if not user.is_authenticated %}
+{% if not show_sensor_demo or not user.is_authenticated or request.GET.section != 'assistant' %}
+{% if show_sensor_demo %}{{ dashboard_i18n|json_script:"dashboard-i18n" }}{% endif %}
+{% if show_sensor_demo and user.is_authenticated %}<script src="{% static 'monitoring/vendor/chart.umd.min.js' %}"></script>{% endif %}
 <script src="{% static 'monitoring/vendor/leaflet/leaflet.js' %}"></script>
-<script src="{% static 'monitoring/station-data.js' %}"></script>
-<script src="{% static 'monitoring/station-map.js' %}"></script>
-{% endif %}
+<script src="{% static 'monitoring/place-data.js' %}?v=favorites"></script>
+<script src="{% static 'monitoring/place-map.js' %}?v=favorites"></script>
+{% if show_sensor_demo and user.is_authenticated %}
 <script src="{% static 'monitoring/dashboard.js' %}"></script>
 <script src="{% static 'monitoring/ai_status.js' %}"></script>
 {% endif %}
-{% if user.is_authenticated %}<script src="{% static 'monitoring/measurement_chat.js' %}"></script>{% endif %}
+{% endif %}
+{% if show_sensor_demo %}
+<script src="{% static 'monitoring/measurement_chat.js' %}"></script>
+{% endif %}
 {% endblock %}

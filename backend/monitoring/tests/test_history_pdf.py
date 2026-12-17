@@ -2,13 +2,14 @@ from datetime import datetime, timezone
 from io import BytesIO
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from pypdf import PdfReader
 
 from monitoring.models import Reading
 
 
+@override_settings(SHOW_SENSOR_DEMO=True)
 class HistoryPdfTests(TestCase):
     sensor_id = "test-beach-turbidity"
 

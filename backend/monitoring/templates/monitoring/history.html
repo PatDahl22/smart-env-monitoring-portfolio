@@ -2,53 +2,101 @@
 {% load static i18n %}
 {% block title %}{% translate "Historik" %}{% endblock %}
 {% block content %}
-<header class="page-heading"><div><p class="eyebrow">{% translate "MÄTDATA" %}</p><h1>{% translate "Historik" %}</h1><p>{% translate "Utforska tidigare mätningar och spara ditt urval som PDF." %}</p></div><span id="updated" class="update-status">{% translate "Laddar…" %}</span></header>
+<header class="page-heading"><div><p class="eyebrow">{% translate "Stockholms kommun" %}</p><h1>{% translate "Historik" %}</h1><p>{% translate "Välj en bad- eller skridskoplats för att se vilken historik som finns." %}</p></div></header>
 <noscript><p class="alert alert-info">{% translate "Aktivera JavaScript för att visa och filtrera mätvärden." %}</p></noscript>
-<div id="error" class="alert alert-danger d-none" role="alert"></div>
-<div id="history-panel">
-  <section class="panel mb-3" aria-labelledby="history-filters">
-    <h2 id="history-filters">{% translate "Filtrera mätningar" %}</h2>
-    <div class="form-grid my-3">
-      <div><label class="form-label" for="history-location">{% translate "Mätplats" %}</label>
-        <select id="history-location" class="form-select"></select></div>
-      <div><label class="form-label" for="sensor">{% translate "Mätvärde" %}</label>
-        <select id="sensor" class="form-select"></select></div>
-      <div><label class="form-label" for="from">{% translate "Från" %}</label>
-        <input id="from" type="datetime-local" class="form-control"></div>
-      <div><label class="form-label" for="to">{% translate "Till" %}</label>
-        <input id="to" type="datetime-local" class="form-control"></div>
-    </div>
-    <div class="form-actions">
-      <button id="apply" type="button" class="btn btn-primary">{% translate "Filtrera" %}</button>
-      <button id="reset" type="button" class="btn btn-outline-secondary">{% translate "Nollställ" %}</button>
-      <button id="download-pdf" type="button" class="btn btn-outline-secondary action-end">{% include "monitoring/icon.html" with icon="download" only %} {% translate "Ladda ned PDF" %}</button>
-    </div>
-  </section>
-  <section class="panel mb-3" aria-labelledby="history-chart-title">
-    <div class="section-heading mt-0">
-      <h2 id="history-chart-title">{% translate "Historiska mätvärden" %}</h2>
-      <div class="history-ranges" role="group" aria-label="{% translate 'Snabbval för tidsintervall' %}">
-        <button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="hour" aria-pressed="false">{% translate "Senaste timmen" %}</button>
-        <button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="day" aria-pressed="false">{% translate "Senaste dygnet" %}</button>
-        <button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="week" aria-pressed="false">{% translate "Senaste 7 dagarna" %}</button>
-        <button type="button" class="btn btn-sm btn-outline-primary range-preset active" data-range="all" aria-pressed="true">{% translate "Senaste 200" %}</button>
-      </div>
-    </div>
-    <p id="interval-summary" class="small text-muted mb-2" role="status">{% translate "Intervall: senaste 200 mätningarna." %}</p>
-    <p id="history-message" class="text-muted" role="status"></p>
-    <div class="chart-frame">
-      <canvas hidden id="chart" role="img" aria-label="{% translate 'Historiska mätvärden över tid' %}" aria-describedby="chart-explanation" class="mw-100"></canvas>
-    </div>
-    <p id="chart-explanation" class="small text-muted mt-2" hidden></p>
-    <p class="small text-muted mb-0">{% translate "Diagram och PDF visar högst 200 av de senaste matchande mätningarna, inte nödvändigtvis hela tidsintervallet. PDF anger antal visade och utelämnade mätningar. Tider i PDF är UTC; datumfälten och diagrammet använder webbläsarens lokala tid." %}</p>
-  </section>
-  <details class="panel" id="history-details" hidden>
-    <summary>{% translate "Mätvärden i tabell" %}</summary>
-    <div class="table-scroll mt-3"><table class="data-table">
-      <thead><tr><th scope="col">{% translate "Tid (lokal tid)" %}</th><th scope="col">{% translate "Värde" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
-      <tbody id="history-reading-rows"></tbody>
-    </table></div>
-  </details>
+
+{% if show_sensor_demo %}
+<div class="history-tabs" role="tablist" aria-label="{% translate 'Välj historikdatakälla' %}">
+  <button id="official-history-tab" type="button" class="history-tab active" role="tab" aria-selected="true" aria-controls="official-history-panel" data-history-tab="official">{% translate "Platser i Stockholm" %}</button>
+  <button id="demo-history-tab" type="button" class="history-tab" role="tab" aria-selected="false" aria-controls="demo-history-panel" data-history-tab="demo">{% translate "Simulerad sensordata" %}</button>
 </div>
+{% endif %}
+
+<section id="official-history-panel"{% if show_sensor_demo %} role="tabpanel" aria-labelledby="official-history-tab"{% else %} aria-labelledby="official-history-filters-heading"{% endif %}
+  data-history-url="{% url 'stockholm-bathing-history' %}?catalog=1"
+  data-favorites-url="{% url 'favorite-places' %}"
+  data-favorites-label="{% translate 'Mina favoriter' %}"
+  data-other-places="{% translate 'Övriga platser' %}"
+  data-compare-heading="{% translate 'Jämförelse av badplatser' %}"
+  data-no-comparison="{% translate 'Ingen jämförelse' %}"
+  data-compare-unavailable="{% translate 'Ingen annan badplats finns i platslistan.' %}"
+  data-compare-points="{% translate '%(count)s mätvärden' %}"
+  data-compare-no-samples="{% translate 'Inga prover under perioden.' %}"
+  data-locale="{{ LANGUAGE_CODE }}"
+  data-loading="{% translate 'Hämtar officiella badvattenprover…' %}"
+  data-error="{% translate 'Historikdata kunde inte hämtas just nu.' %}"
+  data-empty="{% translate 'Inga badvattenprover matchar urvalet.' %}"
+  data-no-places="{% translate 'Inga platser matchar filtret.' %}"
+  data-no-history="{% translate 'Historik saknas' %}"
+  data-no-metric="{% translate 'Prover finns, men inget värde för %(metric)s i den valda perioden.' %}"
+  data-unknown-district="{% translate 'Område saknas' %}"
+  data-bath="{% translate 'Badplats' %}"
+  data-ice="{% translate 'Skridskois' %}"
+  data-bath-heading="{% translate 'Provhistorik' %}"
+  data-ice-heading="{% translate 'Väderhistorik' %}"
+  data-ice-empty="{% translate 'Det finns ännu ingen sparad väderhistorik för den här skridskoplatsen.' %}"
+  data-partial="{% translate 'En av datakällorna kunde inte uppdateras.' %}"
+  data-invalid-dates="{% translate 'Slutdatum måste vara samma som eller senare än startdatum.' %}"
+  data-stale="{% translate 'Reservdata visas eftersom källan inte kunde nås.' %}"
+  data-updated="{% translate 'Källdata hämtad %(time)s' %}"
+  data-points="{% translate '%(count)s prover' %}"
+  data-water-temperature="{% translate 'Vattentemperatur' %}"
+  data-e-coli="E. coli"
+  data-enterococci="{% translate 'Intestinala enterokocker' %}"
+  data-date="{% translate 'Provtagningsdatum' %}"
+  data-assessment="{% translate 'Bedömning' %}"
+  data-value="{% translate 'Värde' %}"
+  data-no-value="{% translate 'Uppgift saknas' %}">
+  <section class="panel mb-3" aria-labelledby="official-history-filters-heading">
+    <div class="section-heading mt-0">
+      <h2 id="official-history-filters-heading">{% translate "Platser i Stockholm" %}</h2>
+      <span id="official-history-updated" class="update-status" role="status">{% translate "Laddar…" %}</span>
+    </div>
+    <div class="official-history-controls">
+      <div><label class="form-label" for="official-history-district">{% translate "Stadsdelsområde" %}</label><select id="official-history-district" class="form-select" disabled><option value="">{% translate "Alla områden" %}</option></select></div>
+      <div><label class="form-label" for="official-history-category">{% translate "Platstyp" %}</label><select id="official-history-category" class="form-select" disabled><option value="">{% translate "Alla platser" %}</option><option value="bath">{% translate "Badplatser" %}</option><option value="ice">{% translate "Skridskoisar" %}</option></select></div>
+      <div><label class="form-label" for="official-history-place">{% translate "Plats" %}</label><select id="official-history-place" class="form-select" disabled></select></div>
+    </div>
+    <div id="official-history-sample-filters" hidden>
+    <div class="mt-3">
+      <label class="form-label" for="official-history-compare">{% translate "Jämför med en badplats" %}</label>
+      <select id="official-history-compare" class="form-select" disabled>
+        <option value="">{% translate "Ingen jämförelse" %}</option>
+      </select>
+    </div>
+    <div class="official-history-controls mt-3">
+      <div><label class="form-label" for="official-history-metric">{% translate "Mätvärde" %}</label><select id="official-history-metric" class="form-select"><option value="water_temperature">{% translate "Vattentemperatur" %}</option><option value="e_coli">E. coli</option><option value="enterococci">{% translate "Intestinala enterokocker" %}</option></select></div>
+      <div><label class="form-label" for="official-history-from">{% translate "Från" %}</label><input id="official-history-from" type="date" class="form-control"></div>
+      <div><label class="form-label" for="official-history-to">{% translate "Till" %}</label><input id="official-history-to" type="date" class="form-control"></div>
+    </div>
+    <div class="form-actions mt-3"><button id="official-history-apply" type="button" class="btn btn-primary">{% translate "Filtrera" %}</button><button id="official-history-reset" type="button" class="btn btn-outline-secondary">{% translate "Visa alla prov" %}</button><button id="official-history-csv" type="button" class="btn btn-outline-secondary action-end" disabled>{% include "monitoring/icon.html" with icon="download" only %} CSV</button></div>
+    </div>
+  </section>
+
+  <section class="panel mb-3" aria-labelledby="official-history-chart-heading">
+    <div class="section-heading mt-0"><div><h2 id="official-history-chart-heading">{% translate "Provhistorik" %}</h2><p id="official-history-selection" class="text-muted mb-0"></p></div></div>
+    <p id="official-history-message" class="text-muted mb-0" role="status">{% translate "Laddar…" %}</p>
+    <div id="official-history-compare-summary" role="status" hidden><ul class="mb-3 ps-0 list-unstyled" id="official-history-compare-series"></ul></div>
+    <div class="chart-frame"><canvas id="official-history-chart" hidden role="img" aria-label="{% translate 'Historiska badvattenprover över tid' %}" aria-describedby="official-history-selection official-history-compare-summary"></canvas></div>
+    <div id="official-history-stats" class="history-dashboard-stats" hidden><div><span>{% translate "Antal prov" %}</span><strong id="official-stat-count">—</strong></div><div><span>{% translate "Senaste värde" %}</span><strong id="official-stat-latest">—</strong></div><div><span>{% translate "Lägst" %}</span><strong id="official-stat-min">—</strong></div><div><span>{% translate "Högst" %}</span><strong id="official-stat-max">—</strong></div></div>
+    <p id="official-history-bath-note" class="small text-muted mt-3 mb-0" hidden>{% translate "Provresultaten visar tidpunkten då vattenprovet togs och är inte realtidsmätningar. Bakterievärden redovisas som antal per 100 ml." %}</p>
+    <p id="official-history-ice-note" class="small text-muted mt-3 mb-0" hidden>{% translate "Lufttemperaturen visar inte om isen är säker eller bärig." %} <a href="https://motionera.stockholm/hitta-skridskois/" target="_blank" rel="noopener noreferrer">{% translate "Källa" %}</a></p>
+  </section>
+
+  <details class="panel" id="official-history-details" open hidden><summary>{% translate "Provresultat i tabell" %}</summary><div class="table-scroll mt-3"><table class="data-table"><thead><tr><th id="official-history-table-place" scope="col" hidden>{% translate "Badplats" %}</th><th scope="col">{% translate "Provtagningsdatum" %}</th><th scope="col">{% translate "Vattentemperatur" %}</th><th scope="col">E. coli</th><th scope="col">{% translate "Intestinala enterokocker" %}</th><th scope="col">{% translate "Bedömning" %}</th></tr></thead><tbody id="official-history-rows"></tbody></table></div></details>
+  <p class="history-source-note" id="official-history-bath-source" hidden>{% translate "Källa" %}: <a href="https://parker.stockholm/hitta-badplats/" target="_blank" rel="noopener noreferrer">{% translate "Stockholms stad och Havs- och vattenmyndigheten" %}</a>.</p>
+</section>
+
+{% if show_sensor_demo %}
+<section id="demo-history-panel" role="tabpanel" aria-labelledby="demo-history-tab" hidden>
+  <div class="demo-history-notice"><div><p class="eyebrow">{% translate "SIMULERAD DEMODATA" %}</p><h2>{% translate "Sensorhistorik från Chicago-demon" %}</h2><p>{% translate "Den här delen visar simulatorns sensordata och är helt separerad från Stockholms officiella badvattenprover." %}</p></div><span id="sensor-history-updated" class="update-status">{% translate "Laddar…" %}</span></div>
+  <div id="error" class="alert alert-danger d-none" role="alert"></div>
+  <div id="history-panel">
+    <section class="panel mb-3" aria-labelledby="history-filters"><h2 id="history-filters">{% translate "Filtrera simulerade mätningar" %}</h2><div class="form-grid my-3"><div><label class="form-label" for="history-location">{% translate "Mätplats" %}</label><select id="history-location" class="form-select"></select></div><div><label class="form-label" for="sensor">{% translate "Mätvärde" %}</label><select id="sensor" class="form-select"></select></div><div><label class="form-label" for="from">{% translate "Från" %}</label><input id="from" type="datetime-local" class="form-control"></div><div><label class="form-label" for="to">{% translate "Till" %}</label><input id="to" type="datetime-local" class="form-control"></div></div><div class="form-actions"><button id="apply" type="button" class="btn btn-primary">{% translate "Filtrera" %}</button><button id="reset" type="button" class="btn btn-outline-secondary">{% translate "Nollställ" %}</button><button id="download-pdf" type="button" class="btn btn-outline-secondary action-end">{% include "monitoring/icon.html" with icon="download" only %} {% translate "Ladda ned PDF" %}</button></div></section>
+    <section class="panel mb-3" aria-labelledby="history-chart-title"><div class="section-heading mt-0"><h2 id="history-chart-title">{% translate "Historiska mätvärden" %}</h2><div class="history-ranges" role="group" aria-label="{% translate 'Snabbval för tidsintervall' %}"><button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="hour" aria-pressed="false">{% translate "Senaste timmen" %}</button><button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="day" aria-pressed="false">{% translate "Senaste dygnet" %}</button><button type="button" class="btn btn-sm btn-outline-primary range-preset" data-range="week" aria-pressed="false">{% translate "Senaste 7 dagarna" %}</button><button type="button" class="btn btn-sm btn-outline-primary range-preset active" data-range="all" aria-pressed="true">{% translate "Senaste 200" %}</button></div></div><p id="interval-summary" class="small text-muted mb-2" role="status">{% translate "Intervall: senaste 200 mätningarna." %}</p><p id="history-message" class="text-muted" role="status"></p><div class="chart-frame"><canvas hidden id="chart" role="img" aria-label="{% translate 'Historiska mätvärden över tid' %}" aria-describedby="chart-explanation" class="mw-100"></canvas></div><p id="chart-explanation" class="small text-muted mt-2" hidden></p><p class="small text-muted mb-0">{% translate "Diagram och PDF visar högst 200 av de senaste matchande mätningarna, inte nödvändigtvis hela tidsintervallet. PDF anger antal visade och utelämnade mätningar. Tider i PDF är UTC; datumfälten och diagrammet använder webbläsarens lokala tid." %}</p></section>
+    <details class="panel" id="history-details" hidden><summary>{% translate "Mätvärden i tabell" %}</summary><div class="table-scroll mt-3"><table class="data-table"><thead><tr><th scope="col">{% translate "Tid (lokal tid)" %}</th><th scope="col">{% translate "Värde" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead><tbody id="history-reading-rows"></tbody></table></div></details>
+  </div>
+</section>
+{% endif %}
 {% endblock %}
-{% block scripts %}{{ dashboard_i18n|json_script:"dashboard-i18n" }}<script src="{% static 'monitoring/vendor/chart.umd.min.js' %}"></script><script src="{% static 'monitoring/dashboard.js' %}"></script>{% endblock %}
+{% block scripts %}{% if show_sensor_demo %}{{ dashboard_i18n|json_script:"dashboard-i18n" }}{% endif %}<script src="{% static 'monitoring/vendor/chart.umd.min.js' %}"></script><script src="{% static 'monitoring/bathing-history-data.js' %}?v=compare"></script><script src="{% static 'monitoring/bathing-history.js' %}?v=compare-lines"></script>{% if show_sensor_demo %}<script src="{% static 'monitoring/dashboard.js' %}"></script>{% endif %}{% endblock %}

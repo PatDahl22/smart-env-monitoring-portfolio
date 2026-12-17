@@ -13,7 +13,7 @@ from monitoring.models import Alert, Notification, Reading
 User = get_user_model()
 
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", SHOW_SENSOR_DEMO=True)
 class ErrorReportTests(TestCase):
     @classmethod
     def setUpTestData(cls):

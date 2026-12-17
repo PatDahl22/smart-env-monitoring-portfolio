@@ -15,7 +15,7 @@ from rest_framework.test import APIClient, APITestCase
 from monitoring.ai import chat
 from monitoring.ai.chat_data import MAX_CHAT_READINGS
 from monitoring.ai.chat_questions import MAX_QUESTION_LENGTH
-from monitoring.models import Alert, Notification, Reading, ReadingAssessment
+from monitoring.models import Alert, ChatExchange, Notification, Reading, ReadingAssessment
 
 NOW = datetime(2026, 11, 29, 12, tzinfo=timezone.utc)
 OHIO_TEMP = "ohio-street-beach-temperature"
@@ -29,6 +29,7 @@ FAULT = "Varför flaggades det senaste värdet från min valda sensor?"
 @override_settings(
     AI_ENABLED="0", AI_COOLDOWN_SECONDS="0", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     READING_STALE_SECONDS=300, ANOMALY_THRESHOLDS={"temperature": 25.0, "turbidity": 30.0},
+    SHOW_SENSOR_DEMO=True,
 )
 class ChatAPITests(APITestCase):
     @classmethod
@@ -67,6 +68,80 @@ class ChatAPITests(APITestCase):
         response = self.client.post(self.url, {"question": question, **scope}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
         return response.data
+
+    def test_guest_gets_latest_reading_but_cannot_access_history_or_store_answers(self):
+        guest = APIClient()
+        endpoint = reverse("ai-chat-guest")
+        latest = guest.post(endpoint, {"question": LATEST}, format="json")
+        self.assertEqual(latest.status_code, 200)
+        self.assertEqual(latest.data["sources"][0]["reading_id"], self.temp.pk)
+        self.assertNotIn("download_url", latest.data)
+        past = guest.post(endpoint, {"question": HISTORY}, format="json")
+        self.assertEqual(past.data["status"], "login_required")
+        self.assertEqual(past.data["sources"], [])
+        self.assertFalse(ChatExchange.objects.exists())
+        self.assertEqual(guest.get(reverse("chat-history")).status_code, 302)
+        csrf_guest = APIClient(enforce_csrf_checks=True)
+        self.assertEqual(csrf_guest.post(endpoint, {"question": LATEST}, format="json").status_code, 403)
+
+    def test_guest_chat_is_rate_limited(self):
+        guest = APIClient()
+        endpoint = reverse("ai-chat-guest")
+        address = "192.0.2.44"
+        for _ in range(10):
+            self.assertEqual(
+                guest.post(endpoint, {"question": LATEST}, format="json", REMOTE_ADDR=address).status_code,
+                200,
+            )
+        limited = guest.post(endpoint, {"question": LATEST}, format="json", REMOTE_ADDR=address)
+        self.assertEqual(limited.status_code, 429)
+        self.assertFalse(ChatExchange.objects.exists())
+
+    def test_saved_chat_and_download_are_private_and_use_the_correct_history_range(self):
+        result = self.ask(question=HISTORY)
+        exchange = ChatExchange.objects.get(user=self.user)
+        history_url = reverse("chat-history")
+        self.assertEqual(result["history_url"], f"{history_url}#svar-{exchange.pk}")
+        self.assertIn(f"sensor_id={OHIO_TURBIDITY}", exchange.answer["history_url"])
+        self.assertIn("start=", exchange.answer["history_url"])
+        self.assertIn("end=", exchange.answer["history_url"])
+        self.assertContains(self.client.get(history_url), f'id="svar-{exchange.pk}"')
+        self.assertContains(self.client.get(history_url), HISTORY)
+        self.assertContains(self.client.get(result["download_url"]), HISTORY)
+        other = get_user_model().objects.create_user("other-chat-reader")
+        self.client.force_login(other)
+        self.assertNotContains(self.client.get(reverse("chat-history")), HISTORY)
+        self.assertEqual(self.client.get(reverse("chat-download", args=[exchange.pk])).status_code, 404)
+
+    def test_guest_login_restores_exact_answer_without_rerunning_chat(self):
+        guest = APIClient()
+        endpoint = reverse("ai-chat-guest")
+        result = guest.post(endpoint, {"question": LATEST}, format="json").data
+        url = result["login_url"]
+        second_result = guest.post(endpoint, {"question": HISTORY}, format="json")
+        self.assertEqual(second_result.data["status"], "login_required")
+        self.assertFalse(ChatExchange.objects.exists())
+
+        credentials = {"username": self.user.username, "password": "test-password-only"}
+        other_browser = APIClient()
+        self.assertRedirects(other_browser.post(url, credentials), reverse("dashboard"))
+        self.assertFalse(ChatExchange.objects.exists())
+        self.assertEqual(guest.post(url, {**credentials, "password": "wrong"}).status_code, 200)
+
+        with patch("monitoring.ai.chat.get_chat_answer") as model:
+            response = guest.post(url, credentials, follow=True)
+            model.assert_not_called()
+        exchange = ChatExchange.objects.get(user=self.user)
+        self.assertEqual(response.context["resumed_chat"]["question"], LATEST)
+        self.assertEqual(response.context["resumed_chat"]["text"], result["text"])
+        self.assertEqual(response.context["resumed_chat"]["sources"], result["sources"])
+        self.assertEqual(response.context["resumed_chat"]["source"], result["source"])
+        self.assertContains(response, 'id="resumed-chat-answer"')
+        self.assertEqual(exchange.question, LATEST)
+        self.assertEqual(exchange.answer["text"], result["text"])
+        self.assertContains(guest.get(response.context["resumed_chat"]["download_url"]), LATEST)
+        guest.post(url, credentials)
+        self.assertEqual(ChatExchange.objects.count(), 1)
 
     def test_latest_uses_exact_sensor_metric_and_staleness_boundary(self):
         result = self.ask()

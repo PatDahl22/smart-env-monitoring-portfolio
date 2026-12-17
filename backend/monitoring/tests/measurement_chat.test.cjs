@@ -23,6 +23,7 @@ class Element {
   setAttribute(name, value) { this.attributes.set(name, value); }
   removeAttribute(name) { this.attributes.delete(name); }
   addEventListener(event, handler) { this.handlers.set(event, handler); }
+  closest(selector) { return selector === ".measurement-chat-turn" ? this.parent : undefined; }
   replaceChildren(...children) { this.children = children; }
   append(child) { this.children.push(child); child.parent = this; }
   remove() { this.parent.children = this.parent.children.filter(child => child !== this); }
@@ -33,7 +34,8 @@ class Element {
 }
 
 function setup(fetch) {
-  const keys = ["badge", "question", "text", "period", "period-line", "information", "sources", "count"];
+  const keys = ["badge", "question", "text", "period", "period-line", "information", "sources", "count",
+    "history-link", "copy", "download-link", "login"];
   let latest;
   function makeTurn() {
     const fields = Object.fromEntries(keys.map(key => [key, new Element()]));
@@ -45,6 +47,7 @@ function setup(fetch) {
     });
     result.hidden = true;
     const turn = new Element({ '[data-result="question"]': fields.question, ".measurement-chat-result": result });
+    result.parent = turn;
     latest = { fields, result, sources };
     return turn;
   }
@@ -70,17 +73,21 @@ function setup(fetch) {
   panel.showModal = () => { panel.open = true; };
   panel.close = () => { panel.open = false; panel.handlers.get("close")(); };
   panel.dataset = Object.fromEntries(
-    ["loading", "complete", "clarify", "unavailable", "stale", "error", "accessError", "empty", "ai", "automatic", "until"]
+    ["loading", "complete", "clarify", "unavailable", "stale", "error", "accessError", "rateError",
+      "loginRequired", "copied", "copyError", "empty", "ai", "automatic", "until"]
       .map(key => [key, key]),
   );
+  const clipboardWrites = [];
+  const navigator = { clipboard: { writeText: async value => clipboardWrites.push(value) } };
   const document = {
     documentElement: { lang: "sv" },
     getElementById: (id) => id === "measurement-chat" ? panel : launcher,
     createElement: () => new Element(),
   };
-  vm.runInNewContext(script, { document, fetch, Intl, window: { location: { hash: "" }, addEventListener() {} } });
+  vm.runInNewContext(script, { document, fetch, Intl, navigator,
+    window: { location: { hash: "" }, addEventListener() {} } });
   return {
-    question, button, status, launcher, panel, log,
+    question, button, status, launcher, panel, log, clipboardWrites,
     get result() { return latest.result; },
     get fields() { return latest.fields; },
     get sources() { return latest.sources; },
@@ -195,4 +202,35 @@ test("keeps earlier turns when the chat closes and reopens", async () => {
   assert.equal(chat.log.children[0], firstTurn);
   assert.equal(firstTurn.querySelector('[data-result="question"]').textContent, "first question");
   assert.equal(chat.fields.question.textContent, "second question");
+});
+
+test("renders only validated private and guest actions and handles guest limits", async () => {
+  let response = answer({
+    history_url: "/chat/history/#svar-12",
+    download_url: "/chat/history/12/answer.txt",
+    login_url: "/chat/login/123e4567-e89b-12d3-a456-426614174000/",
+  });
+  const chat = setup(async () => response);
+  await chat.submit("save this answer");
+  assert.equal(chat.fields["history-link"].hidden, false);
+  assert.equal(chat.fields["history-link"].href, "/chat/history/#svar-12");
+  assert.equal(chat.fields["download-link"].hidden, false);
+  assert.equal(chat.fields.login.hidden, false);
+  await chat.fields.copy.handlers.get("click")();
+  assert.deepEqual(chat.clipboardWrites, ["save this answer\n\nFakta"]);
+  assert.equal(chat.status.textContent, "copied");
+
+  response = answer({ status: "login_required" });
+  await chat.submit("history question");
+  assert.equal(chat.status.textContent, "loginRequired");
+
+  response = { status: 429, ok: false };
+  await chat.submit("too many questions");
+  assert.equal(chat.status.textContent, "rateError");
+
+  response = answer({ history_url: "https://evil.example/", download_url: "javascript:alert(1)", login_url: "//evil.example/" });
+  await chat.submit("unsafe links");
+  assert.equal(chat.fields["history-link"].hidden, true);
+  assert.equal(chat.fields["download-link"].hidden, true);
+  assert.equal(chat.fields.login.hidden, true);
 });
